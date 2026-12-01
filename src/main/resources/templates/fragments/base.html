@@ -5,9 +5,14 @@
 
 <head th:fragment="head(titulo)">
 
+
 <!-- GOOGLE TAG MANAGER - CIUDADCONECTA -->
+<meta name="referrer" content="no-referrer">
+
 <script sec:authorize="isAnonymous()">
 (function () {
+
+    'use strict';
 
     const paginasPermitidas = [
         '/',
@@ -17,41 +22,205 @@
         '/invitado'
     ];
 
-    if (!paginasPermitidas.includes(window.location.pathname)) {
+    const clave = 'pc8-analytics-consent-v1';
+
+    if (window.location.hostname !==
+        'ciudadconecta-pc8.onrender.com') {
         return;
     }
 
-    if (window.location.search || window.location.hash) {
+    if (!paginasPermitidas.includes(window.location.pathname)
+        || window.location.search
+        || window.location.hash) {
         return;
     }
 
-    if (window.location.hostname !== 'ciudadconecta-pc8.onrender.com') {
-        return;
+    let decision = null;
+
+    try {
+        decision = localStorage.getItem(clave);
+    } catch (error) {
+        // Si el almacenamiento no está disponible,
+        // no se conservará la decisión.
     }
 
-    if (!window.confirm(
-        '¿Aceptas el uso de cookies de análisis para mejorar CiudadConecta? Puedes continuar utilizando la plataforma si no aceptas.'
-    )) {
-        return;
+    function guardarDecision(valor) {
+        try {
+            localStorage.setItem(clave, valor);
+            return true;
+        } catch (error) {
+            return false;
+        }
     }
 
-    window.dataLayer = window.dataLayer || [];
+    function cargarAnalytics() {
 
-    function gtag() {
-        window.dataLayer.push(arguments);
+        if (document.getElementById('pc8-gtm')) {
+            return;
+        }
+
+        window.dataLayer = window.dataLayer || [];
+
+        window.gtag = function () {
+            window.dataLayer.push(arguments);
+        };
+
+        window.gtag('consent', 'default', {
+            analytics_storage: 'granted',
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied'
+        });
+
+        window.gtag('set', {
+            page_referrer: '',
+            page_location: window.location.origin
+                + window.location.pathname,
+            allow_google_signals: false,
+            allow_ad_personalization_signals: false
+        });
+
+        window.dataLayer.push({
+            'gtm.start': new Date().getTime(),
+            event: 'gtm.js'
+        });
+
+        const script = document.createElement('script');
+
+        script.id = 'pc8-gtm';
+        script.async = true;
+        script.referrerPolicy = 'no-referrer';
+        script.src =
+            'https://www.googletagmanager.com/gtm.js?id=GTM-NPMLLFSG';
+
+        document.head.appendChild(script);
     }
 
-    gtag('js', new Date());
+    function mostrarPreferencias() {
 
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-NPMLLFSG';
+        const anterior =
+            document.getElementById('pc8-aviso-analytics');
 
-    document.head.appendChild(script);
+        if (anterior) {
+            anterior.remove();
+        }
+
+        const aviso = document.createElement('section');
+
+        aviso.id = 'pc8-aviso-analytics';
+        aviso.setAttribute('aria-label',
+            'Preferencias de cookies de análisis');
+
+        aviso.style.cssText =
+            'position:fixed;bottom:65px;left:16px;' +
+            'right:16px;max-width:480px;z-index:9999;' +
+            'background:#fff;color:#102b46;padding:20px;' +
+            'border:1px solid #102b46;border-radius:12px;' +
+            'box-shadow:0 4px 18px rgba(0,0,0,.2);';
+
+        aviso.innerHTML = `
+            <h2 class="h5">Privacidad y cookies</h2>
+
+            <p>
+                Utilizamos Google Analytics, de forma
+                opcional, para conocer el uso de las
+                páginas públicas de CiudadConecta.
+                Puedes rechazar la medición y continuar
+                utilizando nuestros servicios.
+            </p>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button"
+                    id="pc8-aceptar-analytics"
+                    class="btn btn-primary">
+                    Aceptar
+                </button>
+
+                <button type="button"
+                    id="pc8-rechazar-analytics"
+                    class="btn btn-outline-secondary">
+                    Rechazar
+                </button>
+            </div>
+        `;
+
+        document.body.appendChild(aviso);
+
+        document.getElementById(
+            'pc8-aceptar-analytics'
+        ).addEventListener('click', function () {
+
+            guardarDecision('aceptado');
+            decision = 'aceptado';
+            aviso.remove();
+            cargarAnalytics();
+        });
+
+        document.getElementById(
+            'pc8-rechazar-analytics'
+        ).addEventListener('click', function () {
+
+            const estabaActivo =
+                document.getElementById('pc8-gtm');
+
+            const guardado =
+                guardarDecision('rechazado');
+
+            decision = 'rechazado';
+
+            window['ga-disable-G-C03YPKG74C'] = true;
+
+            document.cookie.split(';').forEach(function (c) {
+
+                const nombre = c.split('=')[0].trim();
+
+                if (nombre === '_ga'
+                    || nombre.startsWith('_ga_')) {
+
+                    document.cookie = nombre +
+                        '=; Max-Age=0; path=/; Secure';
+                }
+            });
+
+            aviso.remove();
+
+            if (estabaActivo && guardado) {
+                window.location.reload();
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded',
+        function () {
+
+            const boton = document.createElement('button');
+
+            boton.type = 'button';
+            boton.textContent = 'Preferencias de cookies';
+            boton.className = 'btn btn-sm btn-light border';
+
+            boton.style.cssText =
+                'position:fixed;bottom:16px;left:16px;' +
+                'z-index:1050;';
+
+            boton.addEventListener(
+                'click', mostrarPreferencias
+            );
+
+            document.body.appendChild(boton);
+
+            if (decision === 'aceptado') {
+                cargarAnalytics();
+            } else if (decision !== 'rechazado') {
+                mostrarPreferencias();
+            }
+        }
+    );
 
 })();
 </script>
 <!-- FIN GOOGLE TAG MANAGER -->
+
 
 <!-- ========================================= -->
 <!-- RESTAURAR PREFERENCIAS ANTES DE MOSTRAR -->
