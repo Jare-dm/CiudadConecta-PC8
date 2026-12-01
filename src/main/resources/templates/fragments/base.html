@@ -5,6 +5,54 @@
 
 <head th:fragment="head(titulo)">
 
+<!-- GOOGLE TAG MANAGER - CIUDADCONECTA -->
+<script sec:authorize="isAnonymous()">
+(function () {
+
+    const paginasPermitidas = [
+        '/',
+        '/que-reportar',
+        '/manual',
+        '/accesibilidad',
+        '/invitado'
+    ];
+
+    if (!paginasPermitidas.includes(window.location.pathname)) {
+        return;
+    }
+
+    if (window.location.search || window.location.hash) {
+        return;
+    }
+
+    if (window.location.hostname !== 'ciudadconecta-pc8.onrender.com') {
+        return;
+    }
+
+    if (!window.confirm(
+        '¿Aceptas el uso de cookies de análisis para mejorar CiudadConecta? Puedes continuar utilizando la plataforma si no aceptas.'
+    )) {
+        return;
+    }
+
+    window.dataLayer = window.dataLayer || [];
+
+    function gtag() {
+        window.dataLayer.push(arguments);
+    }
+
+    gtag('js', new Date());
+
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-NPMLLFSG';
+
+    document.head.appendChild(script);
+
+})();
+</script>
+<!-- FIN GOOGLE TAG MANAGER -->
+
 <!-- ========================================= -->
 <!-- RESTAURAR PREFERENCIAS ANTES DE MOSTRAR -->
 <!-- ========================================= -->
