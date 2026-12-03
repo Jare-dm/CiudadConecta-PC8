@@ -36,7 +36,14 @@
 					<div th:if="${param.registrado}" class="alert alert-success"
 						role="status">Cuenta creada. Ahora puedes ingresar.</div>
 
-					<!-- FORMULARIO PROTEGIDO CON CSRF -->
+					<div th:if="${param.sesion}"
+                         class="alert alert-warning"
+                         role="alert">
+                        La sesión del formulario cambió.
+                        Intenta iniciar sesión nuevamente.
+                    </div>
+
+                    <!-- FORMULARIO PROTEGIDO CON CSRF -->
 					<form th:action="@{/login}" method="post">
 
 						<!-- CORREO ELECTRÓNICO -->

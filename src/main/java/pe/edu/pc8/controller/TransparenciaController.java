@@ -14,9 +14,12 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import org.springframework.stereotype.Controller;
+import org.springframework.security.core.Authentication;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+
+import jakarta.servlet.http.HttpServletResponse;
 
 import pe.edu.pc8.model.Categoria;
 import pe.edu.pc8.model.Estado;
@@ -24,19 +27,23 @@ import pe.edu.pc8.model.HistorialReporte;
 import pe.edu.pc8.model.Reporte;
 import pe.edu.pc8.repository.HistorialRepository;
 import pe.edu.pc8.repository.ReporteRepository;
+import pe.edu.pc8.service.RankingTransparenciaService;
 
 @Controller
 public class TransparenciaController {
 
     private final ReporteRepository reportes;
     private final HistorialRepository historial;
+    private final RankingTransparenciaService rankingTransparencia;
 
     public TransparenciaController(
             ReporteRepository reportes,
-            HistorialRepository historial) {
+            HistorialRepository historial,
+            RankingTransparenciaService rankingTransparencia) {
 
         this.reportes = reportes;
         this.historial = historial;
+        this.rankingTransparencia = rankingTransparencia;
     }
 
     // ==========================================
@@ -126,6 +133,24 @@ public class TransparenciaController {
     }
 
     // ==========================================
+    // VERIFICAR ROL DE SUPERVISIÓN
+    // ==========================================
+
+    private boolean esSupervisorOAdministrador(
+            Authentication authentication) {
+
+        if (authentication == null
+                || !authentication.isAuthenticated()) {
+            return false;
+        }
+
+        return authentication.getAuthorities().stream()
+                .anyMatch(a ->
+                        "ROLE_SUPERVISOR".equals(a.getAuthority())
+                        || "ROLE_ADMIN".equals(a.getAuthority()));
+    }
+
+    // ==========================================
     // DASHBOARD DE TRANSPARENCIA
     // ==========================================
 
@@ -142,7 +167,32 @@ public class TransparenciaController {
                     defaultValue = "todas"
             ) String categoria,
 
-            Model model) {
+            Model model,
+            Authentication authentication,
+            HttpServletResponse response) {
+
+        // ======================================
+        // SEGURIDAD Y PRIVACIDAD
+        // ======================================
+
+        response.setHeader(
+                "Cache-Control",
+                "private, no-store, max-age=0"
+        );
+
+        response.addHeader("Vary", "Cookie");
+
+        boolean vistaSupervision =
+                esSupervisorOAdministrador(authentication);
+
+        model.addAttribute(
+                "vistaSupervision",
+                vistaSupervision
+        );
+
+        // ======================================
+        // FECHA ACTUAL
+        // ======================================
 
         LocalDateTime ahora = LocalDateTime.now();
 
@@ -214,10 +264,48 @@ public class TransparenciaController {
         // CONSULTAR REPORTES
         // ======================================
 
-        // CiudadConecta trabaja exclusivamente
-        // con reportes del distrito de Chorrillos.
-
         List<Reporte> todos = reportes.findAll();
+
+        // Historial de atenciones exitosas.
+        // No agregar CERRADO aquí: el servicio utiliza
+        // la transición ATENDIDO para identificar la atención.
+
+        List<HistorialReporte> atencionesCargadas =
+                historial.findByEstado(Estado.ATENDIDO);
+
+        // Los resultados negativos solamente se consultan
+        // cuando el usuario es ADMIN o SUPERVISOR.
+
+        List<HistorialReporte> noAtendidosCargados =
+                vistaSupervision
+                        ? historial.findByEstado(Estado.NO_ATENDIDO)
+                        : List.of();
+
+        // ======================================
+        // CONSTRUIR RANKINGS
+        // ======================================
+
+        var vistaRanking =
+                rankingTransparencia.vistaDashboard(
+                        vistaSupervision,
+                        todos,
+                        atencionesCargadas,
+                        noAtendidosCargados
+                );
+
+        // Ranking público: únicamente atenciones exitosas.
+        model.addAttribute(
+                "rankingPublico",
+                vistaRanking.puestos()
+        );
+
+        // Ranking interno: únicamente ADMIN y SUPERVISOR.
+        if (vistaSupervision) {
+            model.addAttribute(
+                    "rankingInterno",
+                    vistaRanking.interna()
+            );
+        }
 
         // ======================================
         // APLICAR FILTROS
@@ -264,11 +352,13 @@ public class TransparenciaController {
                 .count();
 
         // ======================================
-        // INDICADOR COMPLEMENTARIO: RECHAZADOS
+        // INDICADOR: RECHAZADOS
         // ======================================
 
         long rechazados = registros.stream()
-                .filter(r -> r.getEstado() == Estado.RECHAZADO)
+                .filter(r ->
+                        r.getEstado() == Estado.RECHAZADO
+                )
                 .count();
 
         // ======================================
@@ -278,8 +368,7 @@ public class TransparenciaController {
         Map<Long, LocalDateTime> primeraAtencion =
                 new HashMap<>();
 
-        historial.findByEstado(Estado.ATENDIDO)
-                .stream()
+        atencionesCargadas.stream()
                 .filter(h -> h.getFecha() != null)
                 .sorted(Comparator.comparing(
                         HistorialReporte::getFecha
@@ -288,7 +377,8 @@ public class TransparenciaController {
 
                     Reporte reporte = h.getReporte();
 
-                    if (reporte != null && reporte.getId() != null) {
+                    if (reporte != null
+                            && reporte.getId() != null) {
 
                         primeraAtencion.putIfAbsent(
                                 reporte.getId(),
@@ -302,7 +392,8 @@ public class TransparenciaController {
 
         for (Reporte r : registros) {
 
-            if (r.getId() == null || r.getCreadoEn() == null) {
+            if (r.getId() == null
+                    || r.getCreadoEn() == null) {
                 continue;
             }
 
@@ -329,7 +420,8 @@ public class TransparenciaController {
                 ? sumaDias / reportesConTiempo
                 : 0.0;
 
-        promedioDias = Math.round(promedioDias * 10.0) / 10.0;
+        promedioDias =
+                Math.round(promedioDias * 10.0) / 10.0;
 
         String promedioTexto = reportesConTiempo > 0
                 ? promedioDias + " días"
@@ -338,19 +430,28 @@ public class TransparenciaController {
         // ======================================
         // KPI 5: TIEMPO PROMEDIO HASTA CIERRE
         // ======================================
-        // Se calcula solamente para reportes que tienen
-        // al menos una transición CERRADO en el historial.
-        // Se toma el primer cierre válido posterior a la creación.
 
-        Map<Long, LocalDateTime> primerCierre = new HashMap<>();
+        Map<Long, LocalDateTime> primerCierre =
+                new HashMap<>();
 
-        historial.findByEstado(Estado.CERRADO).stream()
+        List<HistorialReporte> cierresCargados =
+                historial.findByEstado(Estado.CERRADO);
+
+        cierresCargados.stream()
                 .filter(h -> h.getFecha() != null)
-                .sorted(Comparator.comparing(HistorialReporte::getFecha))
+                .sorted(Comparator.comparing(
+                        HistorialReporte::getFecha
+                ))
                 .forEach(h -> {
+
                     Reporte r = h.getReporte();
+
                     if (r != null && r.getId() != null) {
-                        primerCierre.putIfAbsent(r.getId(), h.getFecha());
+
+                        primerCierre.putIfAbsent(
+                                r.getId(),
+                                h.getFecha()
+                        );
                     }
                 });
 
@@ -358,28 +459,43 @@ public class TransparenciaController {
         long reportesConCierre = 0;
 
         for (Reporte r : registros) {
-            if (r.getId() == null || r.getCreadoEn() == null) {
+
+            if (r.getId() == null
+                    || r.getCreadoEn() == null) {
                 continue;
             }
-            LocalDateTime fechaCierre = primerCierre.get(r.getId());
+
+            LocalDateTime fechaCierre =
+                    primerCierre.get(r.getId());
+
             if (fechaCierre == null) {
                 continue;
             }
-            long segundos = Duration.between(r.getCreadoEn(), fechaCierre).getSeconds();
+
+            long segundos = Duration.between(
+                    r.getCreadoEn(),
+                    fechaCierre
+            ).getSeconds();
+
             if (segundos >= 0) {
+
                 sumaDiasCierre += segundos / 86400.0;
                 reportesConCierre++;
             }
         }
 
-        double promedioCierreDias = reportesConCierre > 0
-                ? sumaDiasCierre / reportesConCierre
-                : 0.0;
-        promedioCierreDias = Math.round(promedioCierreDias * 10.0) / 10.0;
+        double promedioCierreDias =
+                reportesConCierre > 0
+                        ? sumaDiasCierre / reportesConCierre
+                        : 0.0;
 
-        String promedioCierreTexto = reportesConCierre > 0
-                ? promedioCierreDias + " días"
-                : "Sin datos";
+        promedioCierreDias =
+                Math.round(promedioCierreDias * 10.0) / 10.0;
+
+        String promedioCierreTexto =
+                reportesConCierre > 0
+                        ? promedioCierreDias + " días"
+                        : "Sin datos";
 
         // ======================================
         // GRÁFICO 1: REPORTES POR CATEGORÍA
@@ -392,8 +508,8 @@ public class TransparenciaController {
 
             String etiqueta =
                     r.getCategoriaPersonalizada() != null
-                    ? "Categorías personalizadas"
-                    : r.getCategoriaEtiqueta();
+                            ? "Categorías personalizadas"
+                            : r.getCategoriaEtiqueta();
 
             conteoCategorias.merge(
                     etiqueta,
@@ -402,10 +518,14 @@ public class TransparenciaController {
             );
         }
 
-        List<Dato> categorias = conteoCategorias.entrySet()
-                .stream()
-                .map(e -> new Dato(e.getKey(), e.getValue()))
-                .toList();
+        List<Dato> categorias =
+                conteoCategorias.entrySet()
+                        .stream()
+                        .map(e -> new Dato(
+                                e.getKey(),
+                                e.getValue()
+                        ))
+                        .toList();
 
         // ======================================
         // GRÁFICO 2: DISTRIBUCIÓN POR ESTADO
@@ -413,9 +533,20 @@ public class TransparenciaController {
 
         List<Dato> estados = new ArrayList<>();
 
-        estados.add(new Dato("En proceso", pendientes));
-        estados.add(new Dato("Atendidos o cerrados", atendidos));
-        estados.add(new Dato("Rechazados", rechazados));
+        estados.add(new Dato(
+                "En proceso",
+                pendientes
+        ));
+
+        estados.add(new Dato(
+                "Atendidos o cerrados",
+                atendidos
+        ));
+
+        estados.add(new Dato(
+                "Rechazados",
+                rechazados
+        ));
 
         // ======================================
         // GRÁFICO 3: EVOLUCIÓN MENSUAL
@@ -425,10 +556,7 @@ public class TransparenciaController {
         Map<YearMonth, Long> conteoMensual =
                 new TreeMap<>();
 
-        YearMonth mesActual =
-                YearMonth.from(ahora);
-
-        // Inicializar seis meses con cero.
+        YearMonth mesActual = YearMonth.from(ahora);
 
         for (int i = 5; i >= 0; i--) {
 
@@ -437,8 +565,6 @@ public class TransparenciaController {
 
             conteoMensual.put(mes, 0L);
         }
-
-        // Contabilizar reportes según los filtros.
 
         for (Reporte r : registros) {
 
@@ -517,21 +643,50 @@ public class TransparenciaController {
         model.addAttribute("promedioDias", promedioDias);
         model.addAttribute("promedioTexto", promedioTexto);
         model.addAttribute("reportesConTiempo", reportesConTiempo);
-        model.addAttribute("promedioCierreDias", promedioCierreDias);
-        model.addAttribute("promedioCierreTexto", promedioCierreTexto);
-        model.addAttribute("reportesConCierre", reportesConCierre);
+
+        model.addAttribute(
+                "promedioCierreDias",
+                promedioCierreDias
+        );
+
+        model.addAttribute(
+                "promedioCierreTexto",
+                promedioCierreTexto
+        );
+
+        model.addAttribute(
+                "reportesConCierre",
+                reportesConCierre
+        );
 
         model.addAttribute("categorias", categorias);
         model.addAttribute("estados", estados);
         model.addAttribute("evolucionMensual", evolucionMensual);
 
-        model.addAttribute("opcionesCategorias", opcionesCategorias);
+        model.addAttribute(
+                "opcionesCategorias",
+                opcionesCategorias
+        );
 
-        model.addAttribute("periodoSeleccionado", periodoValido);
-        model.addAttribute("categoriaSeleccionada", categoriaValidaFinal);
-        model.addAttribute("periodoEtiqueta", periodoEtiqueta);
+        model.addAttribute(
+                "periodoSeleccionado",
+                periodoValido
+        );
 
-        model.addAttribute("totalFiltrado", registros.size());
+        model.addAttribute(
+                "categoriaSeleccionada",
+                categoriaValidaFinal
+        );
+
+        model.addAttribute(
+                "periodoEtiqueta",
+                periodoEtiqueta
+        );
+
+        model.addAttribute(
+                "totalFiltrado",
+                registros.size()
+        );
 
         model.addAttribute("distrito", "Chorrillos");
 

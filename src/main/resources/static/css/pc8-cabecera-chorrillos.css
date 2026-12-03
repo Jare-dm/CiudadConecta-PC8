@@ -1,0 +1,256 @@
+/* CiudadConecta PC8 · cabecera moderna de Chorrillos
+   Estilo visual: azul institucional, acento turquesa y ondas costeras.
+   SOLO afecta a la cabecera, no a formularios, dashboard o JS existentes. */
+
+/* Base compartida y dashboard independiente */
+.pc8-header-modern {
+    position: relative;
+    isolation: isolate;
+    overflow: visible;
+    background: linear-gradient(112deg, #06416f 0%, #07578c 47%, #083b68 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .22);
+    color: #fff;
+    box-shadow: 0 7px 22px rgba(8, 43, 72, .13);
+}
+.pc8-header-modern::before,
+.pc8-header-modern::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: 0;
+    right: 0;
+    bottom: 0;
+    width: min(58%, 950px);
+}
+.pc8-header-modern::before {
+    height: 35px;
+    background: linear-gradient(90deg, rgba(0, 146, 211, .1), #019fda 85%, #00c5e8);
+    clip-path: polygon(0 100%, 18% 90%, 39% 65%, 62% 82%, 80% 68%, 100% 26%, 100% 100%);
+    opacity: .83;
+}
+.pc8-header-modern::after {
+    height: 14px;
+    background: linear-gradient(90deg, transparent, rgba(31, 216, 244, .88));
+    clip-path: polygon(0 100%, 35% 75%, 58% 30%, 80% 76%, 100% 0, 100% 100%);
+}
+
+/* Encabezado usado por las vistas Thymeleaf con fragments/base.html */
+.pc8-navbar.pc8-header-modern { padding: .72rem 0 1rem; }
+.pc8-navbar.pc8-header-modern .pc8-nav-container { position: relative; z-index: 1; }
+.pc8-header-modern .pc8-brand,
+.pc8-header-modern .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .78rem;
+    text-decoration: none;
+    min-width: 0;
+}
+.pc8-header-modern .pc8-brand-mark {
+    width: 4.75rem;
+    height: 4.75rem;
+    flex: 0 0 4.75rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    background: #fff;
+    border-radius: .75rem;
+    border: 1px solid rgba(255,255,255,.95);
+    box-shadow: 0 4px 12px rgba(0, 20, 46, .20);
+}
+/* El original tiene márgenes blancos internos: encuadre visual sin modificar la imagen. */
+.pc8-header-modern .pc8-brand-mark img.pc8-logo-chorrillos,
+.pc8-header-modern .pc8-brand-mark img.pc8-trans-logo-chorrillos {
+    display: block;
+    width: 100%;
+    height: 100%;
+    flex: none;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
+    background: #fff;
+    border: 0;
+    border-radius: 0;
+    transform: scale(1.10);
+}
+.pc8-header-modern .pc8-brand-text,
+.pc8-header-modern .pc8-trans-brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: .10rem;
+}
+.pc8-header-modern .pc8-brand-name,
+.pc8-header-modern .brand-name {
+    display: block;
+    font-size: clamp(1.20rem, 1.5vw, 1.58rem);
+    line-height: 1.12;
+    font-weight: 850;
+    letter-spacing: -.03em;
+    color: #fff;
+    text-shadow: 0 1px 1px rgba(0,0,0,.12);
+}
+.pc8-header-modern .pc8-brand-acento { color: #59dbf7; }
+.pc8-header-modern .pc8-brand-subtitle,
+.pc8-header-modern .brand-sub {
+    display: block;
+    color: #e3f4fc;
+    font-size: .67rem;
+    font-weight: 750;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    line-height: 1.25;
+    white-space: normal;
+}
+.pc8-navbar.pc8-header-modern .pc8-nav-link {
+    color: #f5fcff;
+    font-weight: 650;
+    border-radius: 999px;
+}
+.pc8-navbar.pc8-header-modern .pc8-nav-link:hover,
+.pc8-navbar.pc8-header-modern .pc8-nav-link:focus-visible,
+.pc8-navbar.pc8-header-modern .pc8-nav-link[aria-current="page"] {
+    background: rgba(24, 158, 224, .55);
+    color: #fff;
+}
+.pc8-navbar.pc8-header-modern .pc8-nav-cta {
+    background: #f9d56e;
+    color: #102f4b;
+    border: 1px solid #f9d56e;
+    font-weight: 800;
+    box-shadow: 0 4px 14px rgba(0, 20, 46, .18);
+}
+.pc8-navbar.pc8-header-modern .pc8-nav-cta:hover,
+.pc8-navbar.pc8-header-modern .pc8-nav-cta:focus-visible {
+    background: #ffebb0;
+    border-color: #ffebb0;
+    color: #102f4b;
+}
+.pc8-navbar.pc8-header-modern .pc8-nav-register {
+    background: #fff;
+    color: #103a60;
+    border-color: #fff;
+    font-weight: 750;
+}
+.pc8-navbar.pc8-header-modern .pc8-nav-register:hover { background: #e9f6ff; }
+
+/* Transparencia tiene su propio <header>; mantener la misma identidad. */
+.topbar.pc8-header-modern.pc8-trans-header {
+    min-height: 108px;
+    padding: 12px clamp(14px, 2.5vw, 36px) 18px;
+    gap: 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+.topbar.pc8-header-modern.pc8-trans-header > .brand,
+.topbar.pc8-header-modern.pc8-trans-header > .toplinks { position: relative; z-index: 1; }
+.topbar.pc8-header-modern .brand { flex: 0 1 auto; }
+.topbar.pc8-header-modern .brand-name { color: #fff; }
+.topbar.pc8-header-modern .toplinks.pc8-trans-toplinks {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .3rem;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.topbar.pc8-header-modern .pc8-trans-toplinks a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.7rem;
+    padding: .6rem .90rem;
+    border-radius: 999px;
+    text-decoration: none;
+    font-size: .91rem;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+}
+.topbar.pc8-header-modern .pc8-trans-toplinks a:hover,
+.topbar.pc8-header-modern .pc8-trans-toplinks a:focus-visible,
+.topbar.pc8-header-modern .pc8-trans-toplinks a[aria-current="page"] {
+    background: rgba(26, 169, 224, .55);
+    color: #fff;
+}
+.topbar.pc8-header-modern .pc8-trans-toplinks a.pc8-trans-login {
+    margin-left: .3rem;
+    border: 1px solid #fff;
+    color: #083b66;
+    background: #fff;
+    font-weight: 850;
+    box-shadow: 0 3px 12px rgba(0,0,0,.10);
+}
+.topbar.pc8-header-modern .pc8-trans-toplinks a.pc8-trans-login:hover,
+.topbar.pc8-header-modern .pc8-trans-toplinks a.pc8-trans-login:focus-visible {
+    background: #eafaff;
+    color: #083b66;
+}
+
+@media (max-width: 1399.98px) {
+    .pc8-navbar.pc8-header-modern .pc8-menu-collapse {
+        background: rgba(0, 28, 57, .19);
+        border-radius: .70rem;
+        padding: .65rem;
+    }
+}
+@media (max-width: 840px) {
+    .topbar.pc8-header-modern.pc8-trans-header { justify-content: center; }
+    .topbar.pc8-header-modern .toplinks.pc8-trans-toplinks { justify-content: center; }
+}
+@media (max-width: 600px) {
+    .pc8-header-modern .pc8-brand-mark {
+        width: 3.5rem;
+        height: 3.5rem;
+        flex-basis: 3.5rem;
+        border-radius: .60rem;
+    }
+    .pc8-header-modern .pc8-brand-name,
+    .pc8-header-modern .brand-name { font-size: 1.04rem; }
+    .pc8-header-modern .pc8-brand-subtitle,
+    .pc8-header-modern .brand-sub { font-size: .56rem; letter-spacing: .035em; }
+    .pc8-navbar.pc8-header-modern { padding: .62rem 0 .84rem; }
+    .topbar.pc8-header-modern.pc8-trans-header { padding: .8rem .7rem 1.2rem; }
+    .topbar.pc8-header-modern .pc8-trans-toplinks a {
+        padding: .48rem .7rem;
+        font-size: .83rem;
+    }
+    .topbar.pc8-header-modern .pc8-trans-toplinks a.pc8-trans-login { margin-left: 0; }
+}
+@media (max-width: 380px) {
+    .pc8-header-modern .pc8-brand-subtitle,
+    .pc8-header-modern .brand-sub { display: none; }
+}
+
+/* Accesibilidad: alto contraste, foco y movimiento reducido */
+.contraste-alto .pc8-header-modern,
+html.contraste-alto .topbar.pc8-header-modern { background: #000 !important; border-color: #ffff66 !important; }
+.contraste-alto .pc8-header-modern::before,
+.contraste-alto .pc8-header-modern::after { display: none !important; }
+.contraste-alto .pc8-header-modern .pc8-brand-acento { color: #ffff66 !important; }
+.contraste-alto .pc8-header-modern .pc8-brand-subtitle,
+.contraste-alto .pc8-header-modern .brand-sub { color: #fff !important; }
+.contraste-alto .pc8-header-modern .pc8-brand-mark { border: 2px solid #ffff66 !important; }
+.contraste-alto .pc8-header-modern .pc8-trans-toplinks a:not(.pc8-trans-login) {
+    background: #000 !important;
+    color: #fff !important;
+    outline-color: #ffff66 !important;
+}
+.contraste-alto .pc8-header-modern .pc8-trans-toplinks a[aria-current="page"],
+.contraste-alto .pc8-header-modern .pc8-trans-toplinks a.pc8-trans-login {
+    background: #ffff66 !important;
+    color: #000 !important;
+    border: 2px solid #ffff66 !important;
+}
+.pc8-header-modern :is(a, button):focus-visible {
+    outline: 3px solid #ffdc62 !important;
+    outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .pc8-header-modern *, .pc8-header-modern::before, .pc8-header-modern::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

@@ -61,13 +61,30 @@
       </div>
 
       <div class="mb-4">
-        <label for="pc8-inv-ubicacion" class="form-label fw-bold">Dirección o referencia del problema *</label>
+        <label for="pc8-inv-ubicacion" class="form-label fw-bold">Dirección de la incidencia *</label>
         <input id="pc8-inv-ubicacion" class="form-control" th:field="*{ubicacion}"
-               minlength="8" maxlength="260" required placeholder="Ej.: Av. Defensores del Morro, cerca de un parque">
-        <p class="pc8-invitado-ayuda mt-1">Indica un lugar público. Evita direcciones particulares y datos de vecinos.</p>
+               minlength="8" maxlength="260" required
+               placeholder="Se completará cuando coloques el pin">
+        <p class="pc8-invitado-ayuda mt-1">La dirección se completará al seleccionar un punto en el mapa.
+          Verifícala y corrígela si es necesario; si no se encuentra, puedes escribirla.</p>
+        <p id="pc8-geocodificacion-estado" role="status" aria-live="polite" class="pc8-invitado-ayuda">
+            Esperando una ubicación en el mapa.
+        </p>
+        <button type="button" id="pc8-geocodificacion-reintentar" class="btn btn-outline-primary btn-sm" hidden>
+          Volver a buscar dirección
+        </button>
+        <button type="button" id="pc8-geocodificacion-usar" class="btn btn-outline-primary btn-sm" hidden>
+          Usar dirección sugerida
+        </button>
         <p class="pc8-invitado-error" th:if="${#fields.hasErrors('ubicacion')}" th:errors="*{ubicacion}"></p>
       </div>
-
+      <div class="mb-4">
+        <label for="pc8-inv-referencia" class="form-label fw-bold">Referencia adicional (opcional)</label>
+        <input id="pc8-inv-referencia" class="form-control" th:field="*{referencia}" maxlength="260"
+               placeholder="Ej.: Al costado del parque o frente al colegio">
+        <p class="pc8-invitado-ayuda mt-1">Puedes dejar este campo vacío; evita datos personales.</p>
+        <p class="pc8-invitado-error" th:if="${#fields.hasErrors('referencia')}" th:errors="*{referencia}"></p>
+      </div>
       <div class="mb-4">
         <h3 class="h5 fw-bold">Ubicación en Chorrillos *</h3>
         <p class="pc8-invitado-ayuda">Haz clic en el mapa o escribe las coordenadas. Para accesibilidad, puedes usar los campos numéricos. El servidor comprobará que el punto esté dentro del distrito.</p>
@@ -117,6 +134,7 @@
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <script th:src="@{/js/pc8-reporte-invitado.js}" defer></script>
+<script th:src="@{/js/pc8-geocodificacion.js}" defer></script>
 <div th:replace="~{fragments/base :: footer}"></div>
 </body>
 </html>

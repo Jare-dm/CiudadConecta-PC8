@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+
+<html lang="es"
+
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+
+
+    <title>Historial del funcionario | CiudadConecta</title>
+
+
+
+    <style>
+
+        :root {
+
+            --azul: #1769b2;
+
+            --azul-oscuro: #24466b;
+
+            --azul-claro: #eaf3fb;
+
+            --fondo: #f3f7fc;
+
+            --texto: #25364a;
+
+            --secundario: #718096;
+
+            --borde: #d9e5f1;
+
+            --verde: #198754;
+
+            --rojo: #dc3545;
+
+            --naranja: #d99019;
+
+            --blanco: #ffffff;
+
+        }
+
+
+
+        * {
+
+            box-sizing: border-box;
+
+        }
+
+
+
+        body {
+
+            margin: 0;
+
+            padding: 28px 20px;
+
+            background: var(--fondo);
+
+            color: var(--texto);
+
+            font-family: "Segoe UI", Arial, sans-serif;
+
+            font-size: 13px;
+
+        }
+
+
+
+        .container {
+
+            max-width: 1000px;
+
+            margin: 0 auto;
+
+        }
+
+
+
+        /* ENCABEZADO */
+
+
+
+        .page-header {
+
+            display: flex;
+
+            justify-content: space-between;
+
+            align-items: center;
+
+            gap: 15px;
+
+            margin-bottom: 22px;
+
+        }
+
+
+
+        .eyebrow {
+
+            color: var(--azul);
+
+            font-size: 10px;
+
+            font-weight: 800;
+
+            letter-spacing: 1.4px;
+
+            text-transform: uppercase;
+
+            margin-bottom: 5px;
+
+        }
+
+
+
+        .page-header h1 {
+
+            font-size: 25px;
+
+            font-weight: 750;
+
+            color: var(--texto);
+
+            margin: 0 0 5px;
+
+        }
+
+
+
+        .page-header p {
+
+            margin: 0;
+
+            color: var(--secundario);
+
+            font-size: 12px;
+
+        }
+
+
+
+        .btn-back {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            padding: 10px 15px;
+
+            background: var(--azul);
+
+            color: white;
+
+            border-radius: 7px;
+
+            text-decoration: none;
+
+            font-size: 12px;
+
+            font-weight: 650;
+
+            transition: .2s;
+
+            white-space: nowrap;
+
+        }
+
+
+
+        .btn-back:hover {
+
+            background: #12548f;
+
+        }
+
+
+
+        /* TARJETAS GENERALES */
+
+
+
+        .panel {
+
+            background: var(--blanco);
+
+            border: 1px solid var(--borde);
+
+            border-radius: 11px;
+
+            padding: 21px;
+
+            margin-bottom: 17px;
+
+            box-shadow: 0 3px 9px rgba(35, 65, 95, .045);
+
+        }
+
+
+
+        .panel-title {
+
+            font-size: 16px;
+
+            font-weight: 750;
+
+            margin: 0 0 6px;
+
+            color: var(--azul-oscuro);
+
+        }
+
+
+
+        .panel-subtitle {
+
+            font-size: 11px;
+
+            color: var(--secundario);
+
+            margin: 0 0 17px;
+
+        }
+
+
+
+        /* PERFIL */
+
+
+
+        .profile {
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            gap: 20px;
+
+        }
+
+
+
+        .profile-main {
+
+            min-width: 0;
+
+        }
+
+
+
+        .profile-main h2 {
+
+            margin: 0 0 12px;
+
+            font-size: 19px;
+
+            color: var(--azul-oscuro);
+
+            font-weight: 750;
+
+        }
+
+
+
+        .profile-data {
+
+            display: flex;
+
+            flex-wrap: wrap;
+
+            gap: 9px 23px;
+
+        }
+
+
+
+        .profile-data span {
+
+            color: var(--secundario);
+
+            font-size: 11px;
+
+        }
+
+
+
+        .profile-data strong {
+
+            color: var(--texto);
+
+        }
+
+
+
+        .profile-badges {
+
+            display: flex;
+
+            flex-direction: column;
+
+            align-items: flex-end;
+
+            gap: 8px;
+
+        }
+
+
+
+        /* ETIQUETAS */
+
+
+
+        .badge {
+
+            display: inline-block;
+
+            padding: 6px 10px;
+
+            border-radius: 20px;
+
+            font-size: 10px;
+
+            font-weight: 700;
+
+            white-space: nowrap;
+
+        }
+
+
+
+        .badge-role {
+
+            background: var(--azul-claro);
+
+            color: #175c9c;
+
+        }
+
+
+
+        .badge-active {
+
+            background: #e1f5e9;
+
+            color: #187849;
+
+        }
+
+
+
+        .badge-inactive {
+
+            background: #fde8e9;
+
+            color: #bd3541;
+
+        }
+
+
+
+        /* ESTADÍSTICAS */
+
+
+
+        .stats {
+
+            display: grid;
+
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+
+            gap: 13px;
+
+            margin-bottom: 17px;
+
+        }
+
+
+
+        .stat-card {
+
+            background: white;
+
+            border: 1px solid var(--borde);
+
+            border-radius: 10px;
+
+            padding: 19px;
+
+            box-shadow: 0 3px 9px rgba(35, 65, 95, .035);
+
+            position: relative;
+
+        }
+
+
+
+        .stat-card.green {
+
+            border-top: 3px solid var(--verde);
+
+        }
+
+
+
+        .stat-card.red {
+
+            border-top: 3px solid var(--rojo);
+
+        }
+
+
+
+        .stat-card.orange {
+
+            border-top: 3px solid var(--naranja);
+
+        }
+
+
+
+        .stat-label {
+
+            font-size: 11px;
+
+            color: var(--secundario);
+
+            margin-bottom: 9px;
+
+        }
+
+
+
+        .stat-number {
+
+            font-size: 30px;
+
+            font-weight: 800;
+
+            color: var(--texto);
+
+            line-height: 1.1;
+
+        }
+
+
+
+        .stat-card.green .stat-number {
+
+            color: var(--verde);
+
+        }
+
+
+
+        .stat-card.red .stat-number {
+
+            color: var(--rojo);
+
+        }
+
+
+
+        .stat-card.orange .stat-number {
+
+            color: var(--naranja);
+
+        }
+
+
+
+        .stat-description {
+
+            color: var(--secundario);
+
+            font-size: 10px;
+
+            margin-top: 6px;
+
+        }
+
+
+
+        /* TABLA */
+
+
+
+        .table-panel {
+
+            padding: 0;
+
+            overflow: hidden;
+
+        }
+
+
+
+        .table-heading {
+
+            padding: 20px 21px;
+
+            border-bottom: 1px solid var(--borde);
+
+            display: flex;
+
+            justify-content: space-between;
+
+            align-items: center;
+
+            gap: 10px;
+
+        }
+
+
+
+        .table-heading h2 {
+
+            margin: 0 0 5px;
+
+            font-size: 16px;
+
+            color: var(--azul-oscuro);
+
+        }
+
+
+
+        .table-heading p {
+
+            color: var(--secundario);
+
+            font-size: 11px;
+
+            margin: 0;
+
+        }
+
+
+
+        .table-label {
+
+            color: #175c9c;
+
+            background: var(--azul-claro);
+
+            padding: 7px 11px;
+
+            border-radius: 20px;
+
+            font-size: 10px;
+
+            font-weight: 700;
+
+            white-space: nowrap;
+
+        }
+
+
+
+        .table-responsive {
+
+            width: 100%;
+
+            overflow-x: auto;
+
+        }
+
+
+
+        table {
+
+            width: 100%;
+
+            min-width: 950px;
+
+            border-collapse: collapse;
+
+        }
+
+
+
+        thead {
+
+            background: #e9f2fa;
+
+        }
+
+
+
+        th {
+
+            color: #28547c;
+
+            font-size: 10px;
+
+            font-weight: 750;
+
+            text-transform: uppercase;
+
+            text-align: left;
+
+            padding: 13px 12px;
+
+            white-space: nowrap;
+
+        }
+
+
+
+        td {
+
+            padding: 15px 12px;
+
+            border-bottom: 1px solid #e7edf4;
+
+            font-size: 11px;
+
+            vertical-align: top;
+
+            color: #42566d;
+
+            line-height: 1.5;
+
+        }
+
+
+
+        tbody tr:nth-child(even) {
+
+            background: #f8fbfe;
+
+        }
+
+
+
+        tbody tr:hover {
+
+            background: #edf6ff;
+
+        }
+
+
+
+        tbody tr:last-child td {
+
+            border-bottom: none;
+
+        }
+
+
+
+        .codigo {
+
+            color: var(--azul);
+
+            font-weight: 750;
+
+            white-space: nowrap;
+
+        }
+
+
+
+        .categoria {
+
+            color: var(--azul-oscuro);
+
+            font-weight: 650;
+
+            min-width: 110px;
+
+        }
+
+
+
+        .resultado {
+
+            display: inline-block;
+
+            padding: 5px 9px;
+
+            border-radius: 20px;
+
+            font-size: 10px;
+
+            font-weight: 750;
+
+            white-space: nowrap;
+
+        }
+
+
+
+        .atendido {
+
+            color: #167747;
+
+            background: #e0f4e8;
+
+        }
+
+
+
+        .no-atendido {
+
+            color: #c22f3c;
+
+            background: #fde7e9;
+
+        }
+
+
+
+        .rechazado {
+
+            color: #a6690d;
+
+            background: #fff1d8;
+
+        }
+
+
+
+        .otro-estado {
+
+            color: #45617d;
+
+            background: #eaf0f6;
+
+        }
+
+
+
+        .fecha {
+
+            white-space: nowrap;
+
+            color: #52677d;
+
+            font-size: 10px;
+
+        }
+
+
+
+        .tiempo {
+
+            color: var(--azul-oscuro);
+
+            font-weight: 750;
+
+            white-space: nowrap;
+
+        }
+
+
+
+        .referencia {
+
+            max-width: 120px;
+
+            color: var(--secundario);
+
+        }
+
+
+
+        .detalle {
+
+            min-width: 190px;
+
+            max-width: 250px;
+
+            color: #586b80;
+
+        }
+
+
+
+        .detalle-texto {
+
+            display: -webkit-box;
+
+            -webkit-line-clamp: 3;
+
+            -webkit-box-orient: vertical;
+
+            overflow: hidden;
+
+            overflow-wrap: anywhere;
+
+        }
+
+
+
+        /* SIN REGISTROS */
+
+
+
+        .empty-state {
+
+            padding: 45px 20px;
+
+            text-align: center;
+
+        }
+
+
+
+        .empty-state .icon {
+
+            font-size: 29px;
+
+            margin-bottom: 10px;
+
+        }
+
+
+
+        .empty-state h3 {
+
+            margin: 0 0 7px;
+
+            font-size: 14px;
+
+            color: var(--azul-oscuro);
+
+        }
+
+
+
+        .empty-state p {
+
+            color: var(--secundario);
+
+            font-size: 11px;
+
+            margin: 0;
+
+        }
+
+
+
+        /* PIE */
+
+
+
+        .footer {
+
+            text-align: center;
+
+            font-size: 10px;
+
+            color: #8a9bad;
+
+            padding: 12px;
+
+        }
+
+
+
+        /* RESPONSIVE */
+
+
+
+        @media(max-width: 700px) {
+
+
+
+            body {
+
+                padding: 17px 12px;
+
+            }
+
+
+
+            .page-header {
+
+                flex-direction: column;
+
+                align-items: flex-start;
+
+            }
+
+
+
+            .profile {
+
+                flex-direction: column;
+
+                align-items: flex-start;
+
+            }
+
+
+
+            .profile-badges {
+
+                flex-direction: row;
+
+                align-items: center;
+
+                flex-wrap: wrap;
+
+            }
+
+
+
+            .stats {
+
+                grid-template-columns: 1fr;
+
+            }
+
+
+
+            .table-heading {
+
+                flex-direction: column;
+
+                align-items: flex-start;
+
+            }
+
+
+
+            .page-header h1 {
+
+                font-size: 22px;
+
+            }
+
+        }
+
+        .navigation-actions { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+        .btn-back.secondary { background:var(--blanco); color:var(--azul); border:1px solid var(--borde); }
+        .btn-back.secondary:hover { background:var(--azul-claro); }
+        .navigation-actions a:focus-visible { outline:3px solid #d99019; outline-offset:3px; }
+        @media(max-width:700px) { .navigation-actions { width:100%; } .navigation-actions a { flex:1 1 auto; } }
+    </style>
+
+</head>
+
+
+
+<body>
+
+
+
+<div class="container">
+
+
+
+    <!-- ENCABEZADO -->
+
+
+
+    <header class="page-header">
+
+
+
+        <div>
+
+            <div class="eyebrow">
+
+                SEGUIMIENTO DE GESTIÓN
+
+            </div>
+
+
+
+            <h1>Historial del funcionario</h1>
+
+
+
+            <p>
+
+                Registro de gestión y seguimiento de reportes municipales.
+
+            </p>
+
+        </div>
+
+
+
+        <nav class="navigation-actions" aria-label="Regresar a los paneles">
+            <a th:href="@{/transparencia}" class="btn-back">← Transparencia</a>
+            <a th:href="@{/admin/dashboard}" class="btn-back secondary">Dashboard de gestión</a>
+        </nav>
+
+
+
+    </header>
+
+
+
+
+
+    <!-- PERFIL -->
+
+
+
+    <section class="panel profile">
+
+
+
+        <div class="profile-main">
+
+
+
+            <h2 th:text="${trabajador.nombre}">
+
+                Nombre del funcionario
+
+            </h2>
+
+
+
+            <div class="profile-data">
+
+
+
+                <span>
+
+                    <strong>ID:</strong>
+
+                    <span th:text="${trabajador.id}"></span>
+
+                </span>
+
+
+
+                <span sec:authorize="hasAnyRole('ADMIN','SUPERVISOR')">
+
+                    <strong>Correo:</strong>
+
+                    <span th:text="${trabajador.correo}"></span>
+
+                </span>
+
+
+
+                <span>
+
+                    <strong>Rol:</strong>
+
+                    <span th:text="${trabajador.rol}"></span>
+
+                </span>
+
+
+
+            </div>
+
+
+
+        </div>
+
+
+
+        <div class="profile-badges">
+
+
+
+            <span class="badge badge-role"
+
+                  th:text="${trabajador.rol}">
+
+                FUNCIONARIO
+
+            </span>
+
+
+
+            <span class="badge badge-active"
+
+                  th:if="${trabajador.activo}">
+
+                ● Activo
+
+            </span>
+
+
+
+            <span class="badge badge-inactive"
+
+                  th:unless="${trabajador.activo}">
+
+                ● Inactivo
+
+            </span>
+
+
+
+        </div>
+
+
+
+    </section>
+
+
+
+
+
+    <!-- RESUMEN -->
+
+
+
+    <div class="panel-title" style="margin-bottom:6px;">
+
+        Resumen de desempeño
+
+    </div>
+
+
+
+    <p class="panel-subtitle">
+
+        Resultados históricos registrados para este funcionario.
+
+    </p>
+
+
+
+
+
+    <section class="stats">
+
+
+
+        <article class="stat-card green">
+
+
+
+            <div class="stat-label">
+
+                REPORTES ATENDIDOS
+
+            </div>
+
+
+
+            <div class="stat-number"
+
+                 th:text="${totalAtendidos}">
+
+                0
+
+            </div>
+
+
+
+            <div class="stat-description">
+
+                Atenciones registradas
+
+            </div>
+
+
+
+        </article>
+
+
+
+
+
+        <article class="stat-card red">
+
+
+
+            <div class="stat-label">
+
+                REPORTES NO ATENDIDOS
+
+            </div>
+
+
+
+            <div class="stat-number"
+
+                 th:text="${totalNoAtendidos}">
+
+                0
+
+            </div>
+
+
+
+            <div class="stat-description">
+
+                Incumplimientos registrados
+
+            </div>
+
+
+
+        </article>
+
+
+
+
+
+        <article class="stat-card orange">
+
+
+
+            <div class="stat-label">
+
+                REPORTES RECHAZADOS
+
+            </div>
+
+
+
+            <div class="stat-number"
+
+                 th:text="${totalRechazados}">
+
+                0
+
+            </div>
+
+
+
+            <div class="stat-description">
+
+                Casos rechazados
+
+            </div>
+
+
+
+        </article>
+
+
+
+    </section>
+
+
+
+
+
+    <!-- HISTORIAL -->
+
+
+
+    <section class="panel table-panel">
+
+
+
+        <div class="table-heading">
+
+
+
+            <div>
+
+                <h2>Detalle cronológico de gestión</h2>
+
+
+
+                <p>
+
+                    Consulta los resultados, fechas y tiempos
+
+                    registrados para cada reporte.
+
+                </p>
+
+            </div>
+
+
+
+            <span class="table-label">
+
+                HISTORIAL INDIVIDUAL
+
+            </span>
+
+
+
+        </div>
+
+
+
+
+
+        <div class="table-responsive">
+
+
+
+            <table>
+
+
+
+                <thead>
+
+                    <tr>
+
+                        <th>Código</th>
+
+                        <th>Categoría</th>
+
+                        <th>Resultado</th>
+
+                        <th>Fecha de resultado</th>
+
+                        <th>Inicio de gestión</th>
+
+                        <th>Tiempo de gestión</th>
+
+                        <th>Referencia</th>
+
+                        <th>Detalle</th>
+
+                    </tr>
+
+                </thead>
+
+
+
+
+
+                <tbody>
+
+
+
+                    <tr th:each="fila : ${historialFuncionario}">
+
+
+
+                        <td>
+
+                            <span class="codigo"
+
+                                  th:text="${fila.codigo}">
+
+                                PC8-000000
+
+                            </span>
+
+                        </td>
+
+
+
+                        <td class="categoria"
+
+                            th:text="${fila.categoria}">
+
+                            Categoría
+
+                        </td>
+
+
+
+                        <td>
+
+
+
+                            <span class="resultado atendido"
+
+                                  th:if="${fila.resultado == 'Atendido'}"
+
+                                  th:text="${fila.resultado}">
+
+                            </span>
+
+
+
+                            <span class="resultado no-atendido"
+
+                                  th:if="${fila.resultado == 'No atendido'}"
+
+                                  th:text="${fila.resultado}">
+
+                            </span>
+
+
+
+                            <span class="resultado rechazado"
+
+                                  th:if="${fila.resultado == 'Rechazado'}"
+
+                                  th:text="${fila.resultado}">
+
+                            </span>
+
+
+
+                            <span class="resultado otro-estado"
+
+                                  th:if="${fila.resultado != 'Atendido'
+
+                                      and fila.resultado != 'No atendido'
+
+                                      and fila.resultado != 'Rechazado'}"
+
+                                  th:text="${fila.resultado}">
+
+                            </span>
+
+
+
+                        </td>
+
+
+
+                        <td class="fecha"
+
+                            th:text="${fila.fechaResultado}">
+
+                            Fecha
+
+                        </td>
+
+
+
+                        <td class="fecha"
+
+                            th:text="${fila.fechaInicio != null
+
+                                ? fila.fechaInicio : 'Sin datos'}">
+
+                            Inicio
+
+                        </td>
+
+
+
+                        <td class="tiempo"
+
+                            th:text="${fila.tiempoGestion}">
+
+                            Tiempo
+
+                        </td>
+
+
+
+                        <td class="referencia"
+
+                            th:text="${fila.referenciaTiempo}">
+
+                            Referencia
+
+                        </td>
+
+
+
+                        <td class="detalle">
+
+                            <div class="detalle-texto"
+
+                                 th:text="${fila.detalle}"
+
+                                 th:title="${fila.detalle}">
+
+                                Detalle del reporte
+
+                            </div>
+
+                        </td>
+
+
+
+                    </tr>
+
+
+
+
+
+                    <tr th:if="${#lists.isEmpty(historialFuncionario)}">
+
+
+
+                        <td colspan="8">
+
+
+
+                            <div class="empty-state">
+
+
+
+                                <div class="icon">📋</div>
+
+
+
+                                <h3>
+
+                                    No existen registros históricos
+
+                                </h3>
+
+
+
+                                <p>
+
+                                    Todavía no hay resultados de gestión
+
+                                    registrados para este funcionario.
+
+                                </p>
+
+
+
+                            </div>
+
+
+
+                        </td>
+
+
+
+                    </tr>
+
+
+
+                </tbody>
+
+
+
+            </table>
+
+
+
+        </div>
+
+
+
+    </section>
+
+
+
+
+
+    <footer class="footer">
+
+        CiudadConecta · Plataforma de Participación Ciudadana
+
+    </footer>
+
+
+
+</div>
+
+
+
+</body>
+
+</html>

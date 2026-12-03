@@ -33,6 +33,9 @@
         lon.value = e.latlng.lng.toFixed(6);
         marcar();
         anunciar('Punto seleccionado. Verifica la dirección y completa el formulario.');
+        document.dispatchEvent(new CustomEvent('pc8:ubicacion-seleccionada', {
+            detail: {latitud: e.latlng.lat, longitud: e.latlng.lng}
+        }));
     }
 
     if (mapaEl && typeof L !== 'undefined') {

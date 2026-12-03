@@ -229,6 +229,11 @@
 
                     </p>
 
+                    <!-- REFERENCIA OPCIONAL -->
+                    <p th:if="${reporte.referencia != null and !#strings.isEmpty(reporte.referencia)}">
+                        <strong>Referencia adicional:</strong>
+                        <span th:text="${reporte.referencia}">Referencia</span>
+                    </p>
                     <!-- DESCRIPCIÓN -->
 
                     <div class="mb-3">
@@ -491,7 +496,7 @@
 
                                     class="form-select"
 
-                                    th:field="*{responsableId}">
+                                    th:field="*{responsableId}" th:disabled="${reporte.estado.name() == 'PENDIENTE_SUPERVISION'}">
 
                                 <option value="">
 
@@ -563,7 +568,7 @@
 
                                     class="form-select"
 
-                                    th:field="*{area}">
+                                    th:field="*{area}" th:disabled="${reporte.estado.name() == 'PENDIENTE_SUPERVISION'}">
 
                                 <option value="">
 
@@ -591,7 +596,7 @@
 
                                    class="form-label fw-semibold">
 
-                                Comentario o motivo de rechazo
+                                Observación de la actualización
 
                             </label>
 
@@ -613,9 +618,7 @@
 
                                 los reportes rechazados.
 
-                                Para marcar un reporte como
-
-                                Atendido, describe el trabajo realizado.
+                                Puedes registrar una observación de aprobación o indicar qué debe corregirse.
 
                             </div>
 
@@ -649,7 +652,7 @@
 
                         <!-- FOTO DE ATENCIÓN -->
 
-                        <div class="mb-3">
+                        <div class="mb-3" th:if="${mantenimiento and reporte.estado.name() == 'EN_ATENCION'}">
 
                             <label for="fotoAtencion"
 
@@ -675,9 +678,7 @@
 
                                 JPG o PNG, máximo 3 MB.
 
-                                Para pasar a «Atendido»,
-
-                                debes adjuntar evidencia fotográfica
+                                Para enviar a supervisión, adjunta una fotografía nueva
 
                                 y describir el trabajo realizado.
 

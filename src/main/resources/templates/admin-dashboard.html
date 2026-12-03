@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+
+	xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments/base :: head('Dashboard de supervisión')}"></head>
+
+<body>
+
+	<nav th:replace="~{fragments/base :: nav}"></nav>
+
+	<style>
+
+.pc8-admin-analitica .card {
+
+	border: 1px solid #d8e4ee;
+
+	border-radius: 1rem;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-dato {
+
+	color: #174e82;
+
+	font-weight: 800;
+
+	font-size: clamp(1.45rem, 3vw, 2.15rem);
+
+}
+
+
+
+.pc8-admin-analitica .pc8-dato-alerta {
+
+	color: #a33b24;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-barra {
+
+	height: 12px;
+
+	border-radius: 10px;
+
+	background: #e2edf6;
+
+	overflow: hidden;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-relleno {
+
+	background: #17759f;
+
+	height: 100%;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking {
+
+	width: 100%;
+
+}
+
+
+
+.pc8-admin-analitica table th {
+
+	color: #244664;
+
+	font-size: .89rem;
+
+	white-space: nowrap;
+
+}
+
+
+
+.pc8-admin-analitica table td {
+
+	vertical-align: middle;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-resumen {
+
+	border-left: 4px solid #1f779d;
+
+	padding: 1rem;
+
+	background: #eef7fb;
+
+	border-radius: .5rem;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-resumen-alerta {
+
+	border-left-color: #bd4b35;
+
+	background: #fff4f1;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-exceso {
+
+	color: #a33b24;
+
+	font-weight: 800;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-list {
+
+	display: grid;
+
+	gap: 12px;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-item {
+
+	display: grid;
+
+	grid-template-columns: 48px minmax(150px, 1fr) minmax(250px, 1.5fr) auto;
+
+	align-items: center;
+
+	gap: 14px;
+
+	padding: 15px;
+
+	border: 1px solid #d9e5ef;
+
+	border-radius: 14px;
+
+	background: linear-gradient(110deg, #fff 0%, #f7fbff 100%);
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-position {
+
+	width: 42px;
+
+	height: 42px;
+
+	display: grid;
+
+	place-items: center;
+
+	border-radius: 12px;
+
+	background: #e8f1f8;
+
+	color: #174e82;
+
+	font-weight: 900;
+
+	font-size: 1.05rem;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-position.pc8-oro {
+
+	background: #fff1c9;
+
+	color: #79520a;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-position.pc8-plata {
+
+	background: #e9edf2;
+
+	color: #44566b;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-position.pc8-bronce {
+
+	background: #f8e4d8;
+
+	color: #854b2b;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-nombre {
+
+	display: block;
+
+	color: #173d60;
+
+	font-weight: 800;
+
+	line-height: 1.25;
+
+	overflow-wrap: anywhere;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-rol {
+
+	display: block;
+
+	margin-top: 4px;
+
+	color: #65798b;
+
+	font-size: .78rem;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-metricas {
+
+	display: flex;
+
+	flex-wrap: wrap;
+
+	gap: 7px;
+
+	margin-bottom: 9px;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-chip {
+
+	display: inline-flex;
+
+	align-items: center;
+
+	gap: 6px;
+
+	padding: 5px 9px;
+
+	border-radius: 999px;
+
+	font-size: .8rem;
+
+	font-weight: 750;
+
+	font-variant-numeric: tabular-nums;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-chip strong {
+
+	font-size: .95rem;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-chip-no {
+
+	color: #963b36;
+
+	background: #fff0ee;
+
+	border: 1px solid #f0cfca;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-chip-si {
+
+	color: #176b49;
+
+	background: #eaf7f0;
+
+	border: 1px solid #cce8d8;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-chip-pendiente {
+
+	color: #375d7d;
+
+	background: #edf4fa;
+
+	border: 1px solid #d5e3ef;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-barras {
+
+	display: grid;
+
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+
+	gap: 10px;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-bar-label {
+
+	display: flex;
+
+	justify-content: space-between;
+
+	gap: 8px;
+
+	margin-bottom: 4px;
+
+	color: #5c7183;
+
+	font-size: .72rem;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-bar-track {
+
+	height: 6px;
+
+	border-radius: 99px;
+
+	background: #e6edf3;
+
+	overflow: hidden;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-bar-fill {
+
+	display: block;
+
+	height: 100%;
+
+	border-radius: inherit;
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-bar-fill.pc8-fill-no {
+
+	background: linear-gradient(90deg, #e78b7d, #b8433b);
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-bar-fill.pc8-fill-si {
+
+	background: linear-gradient(90deg, #55b88b, #16805b);
+
+}
+
+
+
+.pc8-admin-analitica .pc8-ranking-empty {
+
+	padding: 28px;
+
+	text-align: center;
+
+	color: #66798a;
+
+	border: 1px dashed #cbd9e5;
+
+	border-radius: 12px;
+
+}
+
+
+
+@media ( max-width : 850px) {
+
+	.pc8-admin-analitica .pc8-ranking-item {
+
+		grid-template-columns: 44px minmax(0, 1fr) auto;
+
+	}
+
+	.pc8-admin-analitica .pc8-ranking-data {
+
+		grid-column: 2/-1;
+
+	}
+
+}
+
+
+
+@media ( max-width : 520px) {
+
+	.pc8-admin-analitica .pc8-ranking-item {
+
+		grid-template-columns: 42px minmax(0, 1fr);
+
+	}
+
+	.pc8-admin-analitica .pc8-ranking-data, .pc8-admin-analitica .pc8-ranking-action
+
+		{
+
+		grid-column: 1/-1;
+
+	}
+
+	.pc8-admin-analitica .pc8-ranking-barras {
+
+		grid-template-columns: 1fr;
+
+	}
+
+	.pc8-admin-analitica .pc8-ranking-action .btn {
+
+		width: 100%;
+
+	}
+
+}
+
+
+
+.contraste-alto .pc8-admin-analitica .pc8-ranking-item, .contraste-alto .pc8-admin-analitica .pc8-ranking-position,
+
+	.contraste-alto .pc8-admin-analitica .pc8-ranking-chip {
+
+	background: #000 !important;
+
+	color: #fff !important;
+
+	border: 1px solid #ffff66 !important;
+
+}
+
+
+
+.contraste-alto .pc8-admin-analitica .pc8-ranking-nombre,
+
+	.contraste-alto .pc8-admin-analitica .pc8-ranking-rol, .contraste-alto .pc8-admin-analitica .pc8-ranking-bar-label
+
+	{
+
+	color: #fff !important;
+
+}
+
+
+
+.contraste-alto .pc8-admin-analitica .pc8-ranking-bar-track {
+
+	background: #333 !important;
+
+	border: 1px solid #ffff66;
+
+}
+
+
+
+.contraste-alto .pc8-admin-analitica .pc8-ranking-bar-fill {
+
+	background: #ffff66 !important;
+
+}
+
+
+
+.contraste-alto .pc8-admin-analitica .pc8-dato {
+
+	color: #ffff66 !important;
+
+}
+
+
+
+.contraste-alto .pc8-admin-analitica .pc8-barra {
+
+	border: 1px solid #ffff66;
+
+}
+
+
+
+.contraste-alto .pc8-admin-analitica .pc8-relleno {
+
+	background: #ffff66;
+
+}
+
+
+
+.contraste-alto .pc8-admin-analitica .pc8-resumen {
+
+	color: #fff;
+
+	background: #000;
+
+	border: 1px solid #ffff66;
+
+}
+
+</style>
+
+	<main id="contenido" class="container py-4 py-md-5 pc8-admin-analitica">
+
+		<header
+
+			class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+
+			<div>
+
+				<p class="text-primary text-uppercase small fw-bold mb-1">Supervisión
+
+					municipal · CiudadConecta PC8</p>
+
+				<h1 class="h2 fw-bold mb-2">Dashboard de desempeño y capacidad
+
+					operativa</h1>
+
+				<p class="text-secondary mb-0">Seguimiento interno de
+
+					incumplimientos, carga de trabajo y demanda pendiente.</p>
+
+			</div>
+
+			<div class="d-flex flex-wrap gap-2">
+
+                <a class="btn btn-outline-primary" th:href="@{/transparencia}">← Transparencia</a>
+
+				<a class="btn btn-outline-primary" th:href="@{/gestion}">Ir a la
+
+					bandeja</a> <a sec:authorize="hasRole('ADMIN')"
+
+					class="btn btn-outline-primary" th:href="@{/admin/usuarios}">Administrar
+
+					personal</a>
+
+			</div>
+
+		</header>
+
+
+
+		<form method="get" th:action="@{/admin/dashboard}"
+
+			class="card card-body mb-4" aria-label="Período de indicadores">
+
+			<div class="row g-3 align-items-end">
+
+				<div class="col-md-7">
+
+					<label class="form-label fw-bold" for="pc8-periodo-admin">Período
+
+						de análisis</label> <select id="pc8-periodo-admin" class="form-select"
+
+						name="periodo">
+
+						<option value="30" th:selected="${periodoSeleccionado == '30'}">Últimos
+
+							30 días</option>
+
+						<option value="90" th:selected="${periodoSeleccionado == '90'}">Últimos
+
+							90 días</option>
+
+						<option value="365" th:selected="${periodoSeleccionado == '365'}">Últimos
+
+							365 días</option>
+
+						<option value="todo"
+
+							th:selected="${periodoSeleccionado == 'todo'}">Todo el
+
+							historial</option>
+
+					</select>
+
+				</div>
+
+				<div class="col-md-5">
+
+					<button class="btn btn-primary w-100" type="submit">Aplicar
+
+						período</button>
+
+				</div>
+
+			</div>
+
+			<p class="small text-secondary mb-0 mt-2">Los KPI y rankings se
+
+				filtran por fecha del evento o del reporte según corresponda. La
+
+				carga, la capacidad y la demanda pendiente representan la situación
+
+				actual de toda la plataforma.</p>
+
+		</form>
+
+
+
+		<section aria-label="Indicadores de gestión" class="mb-4">
+
+			<h2 class="h4 fw-bold mb-3">Indicadores del período</h2>
+
+			<div class="row g-3">
+
+				<div class="col-6 col-lg-3">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato" th:text="${kpis.total}">0</div>
+
+							<div>Reportes registrados</div>
+
+						</div>
+
+					</div>
+
+				</div>
+
+				<div class="col-6 col-lg-3">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato" th:text="${kpis.enProceso}">0</div>
+
+							<div>En proceso</div>
+
+						</div>
+
+					</div>
+
+				</div>
+
+				<div class="col-6 col-lg-3">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato" th:text="${kpis.resueltos}">0</div>
+
+							<div>Atendidos o cerrados</div>
+
+						</div>
+
+					</div>
+
+				</div>
+
+				<div class="col-6 col-lg-3">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato" th:text="${kpis.tasaResolucion} + '%'">0%</div>
+
+							<div>Porcentaje atendido/cerrado</div>
+
+						</div>
+
+					</div>
+
+				</div>
+
+				<div class="col-6 col-lg-3">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato" th:text="${kpis.noAtendidos}">0</div>
+
+							<div>No atendidos en la cohorte</div>
+
+						</div>
+
+					</div>
+
+				</div>
+
+				<div class="col-6 col-lg-3">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato" th:text="${kpis.rechazados}">0</div>
+
+							<div>Rechazados</div>
+
+						</div>
+
+					</div>
+
+				</div>
+
+				<div class="col-6 col-lg-3">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato" th:text="${kpis.sinAsignar}">0</div>
+
+							<div>Sin asignar</div>
+
+						</div>
+
+					</div>
+
+				</div>
+
+				<div class="col-6 col-lg-3">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato" th:text="${kpis.vencidos}">0</div>
+
+							<div>Vencidos por plazo</div>
+
+						</div>
+
+					</div>
+
+				</div>
+
+				<div class="col-6 col-lg-3">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato" th:text="${kpis.nuevosEnSemana}">0</div>
+
+							<div>Nuevos últimos 7 días</div>
+
+						</div>
+
+					</div>
+
+				</div>
+
+				<div class="col-6 col-lg-3">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato"
+
+								th:text="${kpis.horasPrimeraAtencion == null ? 'S/D' : kpis.horasPrimeraAtencion + ' h'}">S/D</div>
+
+							<div>Promedio hasta primera atención</div>
+
+						</div>
+
+					</div>
+
+				</div>
+
+			</div>
+
+		</section>
+
+
+
+		<section class="mb-4" aria-labelledby="pc8-demanda-titulo">
+
+			<h2 id="pc8-demanda-titulo" class="h4 fw-bold mb-3">Demanda
+
+				insatisfecha y desborde operativo</h2>
+
+			<div class="row g-3 mb-3">
+
+				<div class="col-6 col-lg-3">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato" th:text="${operacion.enBandeja}">0</div>
+
+							<div>En bandeja sin asignar</div>
+
+							<p class="small text-secondary mb-0 mt-2">Reportes pendientes
+
+								de primera asignación.</p>
+
+						</div>
+
+					</div>
+
+				</div>
+
+				<div class="col-6 col-lg-3">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato"
+
+								th:text="${operacion.noAtendidosPorReasignar}">0</div>
+
+							<div>No atendidos por reasignar</div>
+
+							<p class="small text-secondary mb-0 mt-2">Incluye
+
+								confirmación ciudadana e incumplimiento de plazo.</p>
+
+						</div>
+
+					</div>
+
+				</div>
+
+				<div class="col-6 col-lg-3">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato" th:text="${operacion.vencidosPorPlazo}">0</div>
+
+							<div>Vencidos por plazo</div>
+
+							<p class="small text-secondary mb-0 mt-2">Incluye
+
+								incumplimientos que el sistema ya marcó como No atendido.</p>
+
+						</div>
+
+					</div>
+
+				</div>
+
+				<div class="col-6 col-lg-3">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato" th:text="${operacion.demandaInsatisfecha}">0</div>
+
+							<div>Demanda pendiente de asignación/reasignación</div>
+
+							<p class="small text-secondary mb-0 mt-2">Bandeja sin asignar
+
+								+ No atendidos + vencidos que aún permanecen asignados.</p>
+
+						</div>
+
+					</div>
+
+				</div>
+
+			</div>
+
+			<div class="row g-3 mb-3">
+
+				<div class="col-6 col-lg-4">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato"
+
+								th:text="${operacion.capacidadDiariaEquipo}">0</div>
+
+							<div>Capacidad diaria del equipo</div>
+
+						</div>
+
+					</div>
+
+				</div>
+
+				<div class="col-6 col-lg-4">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato"
+
+								th:text="${operacion.cargaAsignadaPendiente}">0</div>
+
+							<div>Asignados pendientes de atención</div>
+
+						</div>
+
+					</div>
+
+				</div>
+
+				<div class="col-12 col-lg-4">
+
+					<div class="card h-100">
+
+						<div class="card-body">
+
+							<div class="pc8-dato"
+
+								th:classappend="${operacion.desbordeEquipo > 0} ? 'pc8-dato-alerta' : ''"
+
+								th:text="${operacion.desbordeEquipo}">0</div>
+
+							<div>Desborde sobre capacidad diaria</div>
+
+							<p class="small text-secondary mb-0 mt-2">Exceso de carga
+
+								abierta frente a la capacidad diaria total del personal activo.</p>
+
+						</div>
+
+					</div>
+
+				</div>
+
+			</div>
+
+
+
+			<div class="card">
+
+				<div class="card-body p-4">
+
+					<h3 class="h5 fw-bold">Carga asignada por funcionario</h3>
+
+					<p class="small text-secondary">Se compara el número de
+
+						reportes actualmente en estado «Asignado» o «En atención» con la
+
+						capacidad diaria configurada para cada persona. Por ejemplo, 90
+
+						asignados frente a una capacidad de 5 muestran un exceso de 85.</p>
+
+					<div class="table-responsive">
+
+						<table class="table table-hover align-middle mb-0">
+
+							<thead>
+
+								<tr>
+
+									<th>Funcionario</th>
+
+									<th>Rol</th>
+
+									<th>Estado</th>
+
+									<th class="text-end">Asignados activos</th>
+
+									<th class="text-end">Capacidad diaria</th>
+
+									<th class="text-end">Exceso</th>
+
+								</tr>
+
+							</thead>
+
+							<tbody>
+
+								<tr th:each="c : ${cargaPersonal}">
+
+									<td><a class="fw-semibold"
+
+										th:href="@{/admin/dashboard/funcionarios/{id}(id=${c.id})}"
+
+										th:text="${c.nombre}">Funcionario</a></td>
+
+									<td th:text="${c.rol}">FUNCIONARIO</td>
+
+									<td th:text="${c.activo} ? 'Activo' : 'Inactivo'">Activo</td>
+
+									<td class="text-end" th:text="${c.asignadosActivos}">0</td>
+
+									<td class="text-end" th:text="${c.capacidadDiaria}">5</td>
+
+									<td class="text-end"
+
+										th:classappend="${c.excesoSobreCapacidad > 0} ? 'pc8-exceso' : ''"
+
+										th:text="${c.excesoSobreCapacidad}">0</td>
+
+								</tr>
+
+								<tr th:if="${#lists.isEmpty(cargaPersonal)}">
+
+									<td colspan="6">No hay personal operativo registrado.</td>
+
+								</tr>
+
+							</tbody>
+
+						</table>
+
+					</div>
+
+					<p class="small text-secondary mt-3 mb-0">La carga pendiente es
+
+						un indicador de cartera abierta comparada con la capacidad de
+
+						producción diaria; no equivale a una medición de horas trabajadas.
+
+						El exceso no se suma a la demanda pendiente para evitar contar dos
+
+						veces los mismos reportes.</p>
+
+				</div>
+
+			</div>
+
+		</section>
+
+
+
+		<section class="card mb-4" aria-labelledby="pc8-rank-titulo">
+
+			<div class="card-body p-4">
+
+				<div
+
+					class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+
+					<div>
+
+						<h2 id="pc8-rank-titulo" class="h4 fw-bold mb-1">Ranking de
+
+							desempeño por funcionario</h2>
+
+						<p class="text-secondary mb-0">Ordenado desde quien acumula
+
+							más reportes No atendidos hasta quien acumula menos. En cada
+
+							ficha se muestran también los reportes atendidos y la carga que
+
+							mantiene actualmente.</p>
+
+					</div>
+
+					<span class="badge rounded-pill text-bg-light border">Personal municipal autorizado</span>
+
+				</div>
+
+				<div class="d-flex flex-wrap gap-2 small mb-3"
+
+					aria-label="Leyenda del ranking">
+
+					<span class="pc8-ranking-chip pc8-chip-no">No atendidos</span> <span
+
+						class="pc8-ranking-chip pc8-chip-si">Atendidos</span> <span
+
+						class="pc8-ranking-chip pc8-chip-pendiente">Asignados ahora</span>
+
+				</div>
+
+				<div class="pc8-ranking-list" role="list"
+
+					aria-label="Ranking interno de funcionarios">
+
+					<article class="pc8-ranking-item" role="listitem"
+
+						th:each="t, iter : ${ranking}">
+
+						<div class="pc8-ranking-position"
+
+							th:text="${iter.count}">1</div>
+
+						<div>
+
+							<span class="pc8-ranking-nombre" th:text="${t.nombre}">Nombre
+
+								del funcionario</span> <span class="pc8-ranking-rol" th:text="${t.rol}">FUNCIONARIO</span>
+
+						</div>
+
+						<div class="pc8-ranking-data">
+
+							<div class="pc8-ranking-metricas">
+
+								<span class="pc8-ranking-chip pc8-chip-no">No atendidos <strong
+
+									th:text="${t.noAtendidosPeriodo}">0</strong></span> <span
+
+									class="pc8-ranking-chip pc8-chip-si">Atendidos <strong
+
+									th:text="${t.atendidosPeriodo}">0</strong></span> <span
+
+									class="pc8-ranking-chip pc8-chip-pendiente">Asignados
+
+									ahora <strong th:text="${t.asignadosActualmente}">0</strong>
+
+								</span>
+
+							</div>
+
+							<div class="pc8-ranking-metricas">
+
+                                <span class="pc8-ranking-chip pc8-chip-pendiente">Capacidad efectiva/día <strong th:text="${t.capacidadDiaria}">0</strong></span>
+
+                                <span class="pc8-ranking-chip" th:classappend="${t.excesoSobreCapacidad > 0} ? ' pc8-chip-no' : ' pc8-chip-pendiente'">Exceso <strong th:text="${t.excesoSobreCapacidad}">0</strong></span>
+
+                            </div>
+
+                            <div class="pc8-ranking-barras"
+
+								aria-label="Comparación visual de resultados">
+
+								<div>
+
+									<div class="pc8-ranking-bar-label">
+
+										<span>No atendidos</span><span
+
+											th:text="${t.noAtendidosPeriodo}">0</span>
+
+									</div>
+
+									<div class="pc8-ranking-bar-track" aria-hidden="true">
+
+										<span class="pc8-ranking-bar-fill pc8-fill-no"
+
+											th:style="|width:${t.porcentajeNoAtendidos}%;|"></span>
+
+									</div>
+
+								</div>
+
+								<div>
+
+									<div class="pc8-ranking-bar-label">
+
+										<span>Atendidos</span><span th:text="${t.atendidosPeriodo}">0</span>
+
+									</div>
+
+									<div class="pc8-ranking-bar-track" aria-hidden="true">
+
+										<span class="pc8-ranking-bar-fill pc8-fill-si"
+
+											th:style="|width:${t.porcentajeAtendidos}%;|"></span>
+
+									</div>
+
+								</div>
+
+							</div>
+
+						<div class="mt-3">
+
+                            <div class="d-flex flex-wrap justify-content-between gap-2 align-items-center mb-1">
+
+                                <small class="text-secondary fw-semibold">Carga frente a capacidad diaria</small>
+
+                                <strong th:classappend="${t.excesoSobreCapacidad > 0} ? ' pc8-exceso' : ''" th:text="${t.capacidadDiaria > 0 ? t.porcentajeOcupacion + '%' : 'No aplica'}">0%</strong>
+
+                            </div>
+
+                            <div class="pc8-ranking-bar-track" aria-hidden="true" th:if="${t.capacidadDiaria > 0}">
+
+                                <span class="pc8-ranking-bar-fill" th:classappend="${t.excesoSobreCapacidad > 0} ? ' pc8-fill-no' : ' pc8-fill-si'" th:style="|width:${t.porcentajeOcupacion > 100 ? 100 : t.porcentajeOcupacion}%;|"></span>
+
+                            </div>
+
+                            <small class="text-secondary" th:text="${!t.activo ? 'Inactivo' : (t.capacidadDiaria == 0 ? 'Sin capacidad disponible' : (t.excesoSobreCapacidad > 0 ? 'Sobrecarga operativa' : (t.asignadosActualmente >= t.capacidadDiaria ? 'Capacidad de referencia alcanzada' : 'Con margen de capacidad')))}">Estado operativo</small>
+
+                        </div>
+
+                        </div>
+
+						<div class="pc8-ranking-action">
+
+							<a class="btn btn-sm btn-outline-primary"
+
+								th:href="@{/admin/dashboard/funcionarios/{id}(id=${t.id})}">Ver
+
+								historial</a>
+
+						</div>
+
+					</article>
+
+					<div class="pc8-ranking-empty" th:if="${#lists.isEmpty(ranking)}">No
+
+						hay personal operativo registrado.</div>
+
+				</div>
+
+				<p class="small text-secondary mt-3 mb-0">El período aplicado se
+
+					muestra arriba. Cada reporte se cuenta una vez por trabajador y
+
+					resultado. El ranking ayuda a detectar incidencias, pero no debe
+
+					utilizarse como calificación automática sin revisar la complejidad,
+
+					zona, recursos, reasignaciones y evidencia de cada caso.</p>
+
+			</div>
+
+		</section>
+
+
+
+		<div class="row g-4 mb-4">
+
+			<section class="col-lg-6" aria-labelledby="pc8-cat-titulo">
+
+				<div class="card h-100">
+
+					<div class="card-body p-4">
+
+						<h2 id="pc8-cat-titulo" class="h5 fw-bold">Tipos de
+
+							incidencia más frecuentes</h2>
+
+						<div th:each="c : ${topCategorias}" class="my-3">
+
+							<div class="d-flex justify-content-between gap-3 mb-1">
+
+								<span th:text="${c.nombre}">Categoría</span><strong
+
+									th:text="${c.cantidad}">0</strong>
+
+							</div>
+
+							<div class="pc8-barra" aria-hidden="true">
+
+								<div class="pc8-relleno"
+
+									th:style="'width:' + ${c.porcentaje} + '%'"></div>
+
+							</div>
+
+							<span class="small text-secondary"
+
+								th:text="${c.porcentaje} + '% del período'">0%</span>
+
+						</div>
+
+						<p th:if="${#lists.isEmpty(topCategorias)}" class="text-secondary">Todavía
+
+							no hay reportes en este período.</p>
+
+					</div>
+
+				</div>
+
+			</section>
+
+			<section class="col-lg-6" aria-labelledby="pc8-alertas-titulo">
+
+				<div class="card h-100">
+
+					<div class="card-body p-4">
+
+						<h2 id="pc8-alertas-titulo" class="h5 fw-bold">Alertas para
+
+							tomar decisiones</h2>
+
+						<div class="pc8-resumen mb-3">
+
+							<strong th:text="${operacion.enBandeja}">0</strong> reportes
+
+							esperan una primera asignación.
+
+						</div>
+
+						<div class="pc8-resumen pc8-resumen-alerta mb-3">
+
+							<strong th:text="${operacion.vencidosPorPlazo}">0</strong>
+
+							reportes incumplieron el plazo de atención.
+
+						</div>
+
+						<div class="pc8-resumen mb-3">
+
+							<strong th:text="${operacion.noAtendidosPorCiudadano}">0</strong>
+
+							reportes fueron marcados No atendidos por respuesta del
+
+							ciudadano.
+
+						</div>
+
+						<div class="pc8-resumen pc8-resumen-alerta">
+
+							<strong th:text="${operacion.desbordeEquipo}">0</strong>
+
+							asignaciones superan la capacidad diaria total del equipo.
+
+						</div>
+
+					</div>
+
+				</div>
+
+			</section>
+
+		</div>
+
+
+
+		<section class="card mb-4" aria-labelledby="pc8-antiguos-titulo">
+
+			<div class="card-body p-4">
+
+				<h2 id="pc8-antiguos-titulo" class="h5 fw-bold">Ocho reportes
+
+					pendientes más antiguos</h2>
+
+				<p class="small text-secondary">Incluye reportes en proceso y
+
+					reportes No atendidos que requieren reasignación.</p>
+
+				<div class="table-responsive">
+
+					<table class="table table-striped">
+
+						<thead>
+
+							<tr>
+
+								<th>Código</th>
+
+								<th>Categoría</th>
+
+								<th>Estado</th>
+
+								<th>Responsable anterior</th>
+
+								<th class="text-end">Días esperando</th>
+
+							</tr>
+
+						</thead>
+
+						<tbody>
+
+							<tr th:each="p : ${antiguos}">
+
+								<td><a th:href="@{/gestion/{id}(id=${p.id})}"
+
+									th:text="${p.codigo}">PC8-...</a></td>
+
+								<td th:text="${p.categoria}">Categoría</td>
+
+								<td th:text="${p.estado}">Estado</td>
+
+								<td th:text="${p.responsable}">Responsable</td>
+
+								<td class="text-end" th:text="${p.diasEspera}">0</td>
+
+							</tr>
+
+							<tr th:if="${#lists.isEmpty(antiguos)}">
+
+								<td colspan="5">No hay casos pendientes.</td>
+
+							</tr>
+
+						</tbody>
+
+					</table>
+
+				</div>
+
+			</div>
+
+		</section>
+
+		<p class="small text-secondary">Los plazos son internos del
+
+			prototipo, no compromisos oficiales de la municipalidad. La capacidad
+
+			diaria se configura por trabajador desde Administración de usuarios.
+
+			El tiempo promedio utiliza la primera transición a «Atendido»
+
+			documentada y se muestra solo cuando hay datos.</p>
+
+	</main>
+
+	<footer th:replace="~{fragments/base :: footer}"></footer>
+
+</body>
+
+</html>

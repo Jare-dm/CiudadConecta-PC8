@@ -155,6 +155,7 @@ public class RegistroInvitadoService {
             datos.setCategoriaOpcion(f.getCategoriaOpcion());
             datos.setDescripcion(f.getDescripcion());
             datos.setUbicacion(f.getUbicacion());
+            datos.setReferencia(f.getReferencia());
             datos.setLatitud(f.getLatitud());
             datos.setLongitud(f.getLongitud());
             datos.setIdentidadReservada(true);
@@ -162,6 +163,7 @@ public class RegistroInvitadoService {
             reporteService.validarUbicacion(datos);
             comprobarPrivacidad(f.getDescripcion());
             comprobarPrivacidad(f.getUbicacion());
+            comprobarPrivacidad(f.getReferencia());
 
             // El usuario técnico siempre está desactivado, de modo que no
             // puede iniciar sesión ni entrar en «Mis reportes».
@@ -173,6 +175,8 @@ public class RegistroInvitadoService {
             r.setCategoria(Categoria.valueOf(f.getCategoriaOpcion().substring(5)));
             r.setDescripcion(f.getDescripcion().strip());
             r.setUbicacion(f.getUbicacion().strip());
+            r.setReferencia(f.getReferencia() == null || f.getReferencia().isBlank()
+                    ? null : f.getReferencia().strip());
             r.setLatitud(f.getLatitud());
             r.setLongitud(f.getLongitud());
             r.setArchivoImagen(nombreFoto);

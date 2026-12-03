@@ -7,7 +7,7 @@
 
 
 <!-- GOOGLE TAG MANAGER - CIUDADCONECTA -->
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 
 <script sec:authorize="isAnonymous()">
 (function () {
@@ -173,6 +173,15 @@
 
             window['ga-disable-G-C03YPKG74C'] = true;
 
+            if (typeof window.gtag === 'function') {
+                window.gtag('consent', 'update', {
+                    analytics_storage: 'denied',
+                    ad_storage: 'denied',
+                    ad_user_data: 'denied',
+                    ad_personalization: 'denied'
+                });
+            }
+
             document.cookie.split(';').forEach(function (c) {
 
                 const nombre = c.split('=')[0].trim();
@@ -274,6 +283,7 @@
 <!-- ESTILOS GENERALES -->
 <link rel="stylesheet" th:href="@{/css/estilo.css}">
 <link rel="stylesheet" th:href="@{/css/pc8-navegacion.css}">
+<link rel="stylesheet" th:href="@{/css/pc8-logo-chorrillos.css}">
 <link rel="stylesheet" th:href="@{/css/pc8-portada.css}">
 <link rel="stylesheet" th:href="@{/css/pc8-nuevo.css}">
 
@@ -288,6 +298,9 @@
 
 <!-- MEJORAS GLOBALES DE ACCESIBILIDAD (PRESERVADO) -->
 <link rel="stylesheet" th:href="@{/css/pc8-accesibilidad-global.css}">
+
+<!-- ESTILO DE CABECERA CHORRILLOS -->
+<link rel="stylesheet" th:href="@{/css/pc8-cabecera-chorrillos.css}" href="/css/pc8-cabecera-chorrillos.css">
 
 <!-- ENLACE PARA SALTAR AL CONTENIDO -->
 <style>
@@ -340,16 +353,22 @@ a.pc8-skip-link:focus {
 		<a href="#contenido" class="pc8-skip-link"> Saltar al contenido
 			principal </a>
 
-        <nav class="navbar navbar-expand-xxl navbar-dark navbar-pc8 pc8-navbar"
+        <nav class="navbar navbar-expand-xxl navbar-dark navbar-pc8 pc8-navbar pc8-header-modern"
              aria-label="Navegación principal">
             <div class="container-fluid px-3 px-lg-4 pc8-nav-container">
 
                 <a class="navbar-brand pc8-brand" th:href="@{/}"
                    aria-label="CiudadConecta, ir al inicio">
-                    <span class="pc8-brand-symbol" aria-hidden="true">✦</span>
+                    <span class="pc8-brand-mark">
+                        <img class="pc8-logo-chorrillos"
+                             th:src="@{/img/logo-chorrillos.png}"
+                             src="/img/logo-chorrillos.png"
+                             alt="Chorrillos, ciudad para todos"
+                             width="80" height="80" decoding="async">
+                    </span>
                     <span class="pc8-brand-text">
-                        <span class="pc8-brand-name">CiudadConecta</span>
-                        <small class="pc8-brand-subtitle">Participación ciudadana · Chorrillos</small>
+                        <span class="pc8-brand-name">Ciudad<span class="pc8-brand-acento">Conecta</span></span>
+                        <small class="pc8-brand-subtitle">Participación ciudadana</small>
                     </span>
                 </a>
 
@@ -412,7 +431,7 @@ a.pc8-skip-link:focus {
                             </ul>
                         </li>
 
-                        <li class="nav-item" sec:authorize="hasAnyRole('CIUDADANO','MANTENIMIENTO')">
+                        <li class="nav-item" sec:authorize="hasAnyRole('CIUDADANO','MANTENIMIENTO','SUPERVISOR')">
                             <a class="nav-link pc8-nav-link" th:href="@{/notificaciones}">
                                 <span aria-hidden="true"></span> Avisos
                                 <span class="pc8-notification-count" aria-hidden="true"
@@ -482,7 +501,7 @@ a.pc8-skip-link:focus {
             <a sec:authorize="hasAnyRole('FUNCIONARIO','MANTENIMIENTO','SUPERVISOR','ADMIN')"
                class="pc8-mobile-link pc8-mobile-action" th:href="@{/gestion}">
                <span class="pc8-mobile-icon" aria-hidden="true">▦</span><span>Gestión</span></a>
-            <a sec:authorize="hasAnyRole('CIUDADANO','MANTENIMIENTO')" class="pc8-mobile-link"
+            <a sec:authorize="hasAnyRole('CIUDADANO','MANTENIMIENTO','SUPERVISOR')" class="pc8-mobile-link"
                th:href="@{/notificaciones}"><span class="pc8-mobile-icon" aria-hidden="true">♧</span><span>Avisos</span></a>
             <a sec:authorize="isAnonymous()" class="pc8-mobile-link" th:href="@{/soporte}">
                <span class="pc8-mobile-icon" aria-hidden="true">?</span><span>Ayuda</span></a>

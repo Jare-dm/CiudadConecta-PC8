@@ -9,7 +9,6 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import pe.edu.pc8.model.Reporte;
 import pe.edu.pc8.repository.ReporteRepository;
 
 /**
@@ -57,71 +56,43 @@ public class MapaPublicoTransparenciaController {
 
     private record Cuadricula(int fila, int columna) { }
 
-    private static final class AcumuladoZona {
-        private long cantidad;
-        private double sumaLatitud;
-        private double sumaLongitud;
-
-        void agregar(double latitud, double longitud) {
-            cantidad++;
-            sumaLatitud += latitud;
-            sumaLongitud += longitud;
-        }
-
-        long getCantidad() {
-            return cantidad;
-        }
-
-        Zona aZona() {
-            double latPromedio = sumaLatitud / cantidad;
-            double lonPromedio = sumaLongitud / cantidad;
-
-            return new Zona(
-                    redondear(latPromedio),
-                    redondear(lonPromedio),
-                    cantidad
-            );
-        }
-    }
-
     @GetMapping(
             value = "/transparencia/mapa-publico",
             produces = MediaType.APPLICATION_JSON_VALUE
     )
     public List<Zona> consultarZonas() {
 
-        Map<Cuadricula, AcumuladoZona> agrupadas = new HashMap<>();
+        Map<Cuadricula, Long> agrupadas = new HashMap<>();
 
-        for (Reporte reporte : reportes.findAll()) {
-            Double lat = reporte.getLatitud();
-            Double lon = reporte.getLongitud();
+        // Se consultan SOLO latitud y longitud, no entidades completas.
+        for (Object[] coordenadas : reportes.findCoordenadasMapaPublico()) {
+            if (!(coordenadas[0] instanceof Number) ||
+                !(coordenadas[1] instanceof Number)) continue;
 
-            if (lat == null || lon == null) {
-                continue;
-            }
-
-            if (!Double.isFinite(lat) || !Double.isFinite(lon)) {
-                continue;
-            }
-
+            double lat = ((Number) coordenadas[0]).doubleValue();
+            double lon = ((Number) coordenadas[1]).doubleValue();
+            if (!Double.isFinite(lat) || !Double.isFinite(lon)) continue;
             if (lat < LAT_MIN || lat > LAT_MAX || lon < LON_MIN || lon > LON_MAX) {
                 continue;
             }
 
             int fila = (int) Math.floor((lat - LAT_MIN) / PASO_LAT);
             int columna = (int) Math.floor((lon - LON_MIN) / PASO_LON);
-
-            Cuadricula clave = new Cuadricula(fila, columna);
-
-            agrupadas
-                    .computeIfAbsent(clave, k -> new AcumuladoZona())
-                    .agregar(lat, lon);
+            agrupadas.merge(new Cuadricula(fila, columna), 1L, Long::sum);
         }
 
-        return agrupadas.values().stream()
-                .filter(z -> z.getCantidad() >= MINIMO_POR_ZONA)
-                .map(AcumuladoZona::aZona)
-                .sorted(Comparator.comparingLong(Zona::cantidad).reversed())
+        // El centro es FIJO por celda: nunca es la media de ubicaciones reales.
+        return agrupadas.entrySet().stream()
+                .filter(e -> e.getValue() >= MINIMO_POR_ZONA)
+                .map(e -> {
+                    Cuadricula c = e.getKey();
+                    double lat = LAT_MIN + (c.fila() + 0.5) * PASO_LAT;
+                    double lon = LON_MIN + (c.columna() + 0.5) * PASO_LON;
+                    return new Zona(redondear(lat), redondear(lon), e.getValue());
+                })
+                .sorted(Comparator.comparingLong(Zona::cantidad).reversed()
+                        .thenComparingDouble(Zona::latitud)
+                        .thenComparingDouble(Zona::longitud))
                 .toList();
     }
 

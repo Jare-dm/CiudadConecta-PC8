@@ -69,88 +69,155 @@ public class GestionController {
     // CONTROL DE ACCESO A REPORTES
     // =============================================
 
-    private void validarAcceso(Reporte r, Usuario u) {
 
-        if (u.getRol() == Rol.MANTENIMIENTO &&
-                (r.getResponsable() == null ||
-                 !r.getResponsable().getId().equals(u.getId()))) {
+private void validarAcceso(Reporte r, Usuario u) {
 
-            throw new AccessDeniedException(
-                    "Solo puedes consultar tus reportes asignados"
-            );
-        }
+    if (u.getRol() == Rol.MANTENIMIENTO &&
+        (r.getResponsable() == null ||
+         !Objects.equals(
+             r.getResponsable().getId(),
+             u.getId()
+         ))) {
+
+        throw new AccessDeniedException(
+            "Solo puedes consultar los reportes asignados a tu cuenta"
+        );
     }
+}
 
     // =============================================
     // NUEVO: ESTADOS DISPONIBLES POR ROL
     // =============================================
 
-    private List<Estado> estadosPermitidos(Reporte r, Usuario u) {
 
-        Estado actual = r.getEstado();
 
-        // Conservar el estado actual permite actualizar
-        // campos administrativos sin forzar un avance.
+private List<Estado> estadosPermitidos(Reporte r, Usuario u) {
+
+    Estado actual = r.getEstado();
+
+    // =====================================
+    // FUNCIONARIO: CLASIFICA Y DISTRIBUYE
+    // =====================================
+
+    if (u.getRol() == Rol.FUNCIONARIO) {
+
+        if (actual == Estado.NO_ATENDIDO) {
+            return List.of(Estado.ASIGNADO);
+        }
+
         List<Estado> opciones = new ArrayList<>();
         opciones.add(actual);
 
-        switch (u.getRol()) {
+        switch (actual) {
 
-            case FUNCIONARIO, SUPERVISOR, ADMIN -> {
-
-                switch (actual) {
-
-                    case REGISTRADO -> {
-                        opciones.add(Estado.EN_REVISION);
-                        opciones.add(Estado.RECHAZADO);
-                    }
-
-                    case EN_REVISION -> {
-                        opciones.add(Estado.ASIGNADO);
-                        opciones.add(Estado.RECHAZADO);
-                    }
-
-                    case ATENDIDO -> {
-                        // Solo supervisor o administrador.
-                        if (u.getRol() == Rol.SUPERVISOR ||
-                            u.getRol() == Rol.ADMIN) {
-
-                            opciones.add(Estado.CERRADO);
-                        }
-                    }
-
-                    default -> {
-                        // No ofrecer otros avances.
-                    }
-                }
+            case REGISTRADO -> {
+                opciones.add(Estado.EN_REVISION);
+                opciones.add(Estado.RECHAZADO);
             }
 
-            case MANTENIMIENTO -> {
-
-                switch (actual) {
-
-                    case ASIGNADO -> {
-                        opciones.add(Estado.EN_ATENCION);
-                    }
-
-                    case EN_ATENCION -> {
-                        opciones.add(Estado.ATENDIDO);
-                    }
-
-                    default -> {
-                        // Mantenimiento no puede cambiar
-                        // otros estados.
-                    }
-                }
+            case EN_REVISION -> {
+                opciones.add(Estado.ASIGNADO);
+                opciones.add(Estado.RECHAZADO);
+            }
+            case PENDIENTE_SUPERVISION -> {
+                opciones.add(Estado.ATENDIDO);
             }
 
             default -> {
-                // Otros roles no están autorizados.
+                // Sin acciones disponibles.
             }
         }
 
         return opciones;
     }
+
+    // =====================================
+    // SUPERVISOR: APRUEBA O DEVUELVE
+    // =====================================
+
+    if (u.getRol() == Rol.SUPERVISOR) {
+
+        if (actual == Estado.PENDIENTE_SUPERVISION) {
+
+            return List.of(
+                Estado.PENDIENTE_SUPERVISION,
+                Estado.ATENDIDO,
+                Estado.EN_ATENCION
+            );
+        }
+
+        return List.of(actual);
+    }
+
+    // =====================================
+    // MANTENIMIENTO: EJECUTA INTERVENCIONES
+    // =====================================
+
+    if (u.getRol() == Rol.MANTENIMIENTO) {
+
+        List<Estado> opciones = new ArrayList<>();
+        opciones.add(actual);
+
+        switch (actual) {
+
+            case ASIGNADO ->
+                opciones.add(Estado.EN_ATENCION);
+
+            case EN_ATENCION ->
+                opciones.add(Estado.PENDIENTE_SUPERVISION);
+
+            default -> {
+                // No puede aprobar intervenciones.
+            }
+        }
+
+        return opciones;
+    }
+
+    // =====================================
+    // ADMIN: GESTIÓN Y SUPERVISIÓN
+    // =====================================
+
+    if (u.getRol() == Rol.ADMIN) {
+
+        if (actual == Estado.PENDIENTE_SUPERVISION) {
+
+            return List.of(
+                Estado.PENDIENTE_SUPERVISION,
+                Estado.ATENDIDO,
+                Estado.EN_ATENCION
+            );
+        }
+
+        if (actual == Estado.NO_ATENDIDO) {
+            return List.of(Estado.ASIGNADO);
+        }
+
+        List<Estado> opciones = new ArrayList<>();
+        opciones.add(actual);
+
+        switch (actual) {
+
+            case REGISTRADO -> {
+                opciones.add(Estado.EN_REVISION);
+                opciones.add(Estado.RECHAZADO);
+            }
+
+            case EN_REVISION -> {
+                opciones.add(Estado.ASIGNADO);
+                opciones.add(Estado.RECHAZADO);
+            }
+
+            default -> {
+                // Sin acciones adicionales.
+            }
+        }
+
+        return opciones;
+    }
+
+    return List.of();
+}
 
     // =============================================
     // NUEVO: MENSAJE DE TRANSICIÓN INVALIDA
@@ -232,6 +299,11 @@ public class GestionController {
                 Comparator.comparing(Reporte::isVencido)
                         .reversed()
                         .thenComparing(
+                                Comparator.comparing(
+                                        Reporte::isNoAtendido
+                                ).reversed()
+                        )
+                        .thenComparing(
                                 Reporte::getCreadoEn,
                                 Comparator.reverseOrder()
                         )
@@ -284,12 +356,18 @@ public class GestionController {
         );
 
         m.addAttribute(
+                "noAtendidos",
+                todos.stream()
+                        .filter(Reporte::isNoAtendido)
+                        .count()
+        );
+
+        m.addAttribute(
                 "vencidos",
                 todos.stream()
                         .filter(Reporte::isVencido)
                         .count()
         );
-
         return "gestion";
     }
 
@@ -409,6 +487,10 @@ public String estadisticas(
             r.getEstado() == Estado.RECHAZADO)
         .count();
 
+    long noAtendidos = visibles.stream()
+        .filter(Reporte::isNoAtendido)
+        .count();
+
     // =====================================
     // ESTADÍSTICAS POR ESTADO
     // =====================================
@@ -482,6 +564,7 @@ public String estadisticas(
     m.addAttribute("pendientes", pendientes);
     m.addAttribute("atendidos", atendidos);
     m.addAttribute("rechazados", rechazados);
+    m.addAttribute("noAtendidos", noAtendidos);
 
     m.addAttribute("porEstado", porEstado);
     m.addAttribute("porCategoria", porCategoria);
@@ -548,50 +631,76 @@ public String estadisticas(
     // PREPARAR FORMULARIO DE EDICIÓN
     // =============================================
 
-    private void cargarEditar(
-            Model m,
-            Reporte r,
-            Usuario u) {
 
-        m.addAttribute("reporte", r);
+private void cargarEditar(
+        Model m,
+        Reporte r,
+        Usuario u) {
 
-        // CAMBIO PRINCIPAL:
-        // Mostrar solamente las transiciones autorizadas.
-        m.addAttribute(
-                "estados",
-                estadosPermitidos(r, u)
-        );
+    List<Estado> opciones = estadosPermitidos(r, u);
 
-        m.addAttribute("areas", AreaMunicipal.values());
+    m.addAttribute("reporte", r);
+    m.addAttribute("estados", opciones);
+    m.addAttribute("areas", AreaMunicipal.values());
 
-        m.addAttribute(
-                "mantenimiento",
-                u.getRol() == Rol.MANTENIMIENTO
-        );
+    m.addAttribute(
+        "mantenimiento",
+        u.getRol() == Rol.MANTENIMIENTO
+    );
 
-        m.addAttribute(
-                "puedeCerrar",
-                u.getRol() == Rol.SUPERVISOR ||
-                u.getRol() == Rol.ADMIN
-        );
+    m.addAttribute(
+        "esFuncionario",
+        u.getRol() == Rol.FUNCIONARIO
+    );
 
-        m.addAttribute(
-                "responsables",
-                usuarios.findAll()
-                        .stream()
-                        .filter(v ->
-                                v.isActivo() &&
-                                (v.getRol() == Rol.FUNCIONARIO ||
-                                 v.getRol() == Rol.MANTENIMIENTO))
-                        .sorted(
-                                Comparator.comparing(
-                                        Usuario::getNombre,
-                                        String.CASE_INSENSITIVE_ORDER
-                                )
-                        )
-                        .toList()
-        );
-    }
+    m.addAttribute(
+        "esSupervisor",
+        u.getRol() == Rol.SUPERVISOR
+    );
+
+    m.addAttribute(
+        "puedeAsignar",
+        u.getRol() == Rol.FUNCIONARIO ||
+        u.getRol() == Rol.ADMIN
+    );
+
+    m.addAttribute(
+        "puedeSupervisar",
+        u.getRol() == Rol.SUPERVISOR ||
+        u.getRol() == Rol.ADMIN
+    );
+
+    m.addAttribute(
+        "puedeCerrar",
+        u.getRol() == Rol.SUPERVISOR ||
+        u.getRol() == Rol.ADMIN
+    );
+
+    m.addAttribute(
+        "puedeEditar",
+        r.getEstado() != Estado.CERRADO &&
+        r.getEstado() != Estado.RECHAZADO &&
+        opciones.size() > 1
+    );
+
+    // Solo se asignan tareas al personal ejecutor.
+    m.addAttribute(
+        "responsables",
+        usuarios.findAll()
+            .stream()
+            .filter(v ->
+                v.isActivo() &&
+                v.getRol() == Rol.MANTENIMIENTO
+            )
+            .sorted(
+                Comparator.comparing(
+                    Usuario::getNombre,
+                    String.CASE_INSENSITIVE_ORDER
+                )
+            )
+            .toList()
+    );
+}
 
     // =============================================
     // ABRIR REPORTE PARA GESTIONAR
@@ -616,7 +725,10 @@ public String estadisticas(
 
         ActualizacionForm form = new ActualizacionForm();
 
-        form.setEstado(r.getEstado());
+        boolean reasignar = r.isNoAtendido() &&
+                estadosPermitidos(r, u).contains(Estado.ASIGNADO);
+
+        form.setEstado(reasignar ? Estado.ASIGNADO : r.getEstado());
         form.setArea(r.getArea());
 
         form.setResponsableId(
@@ -625,7 +737,8 @@ public String estadisticas(
                         : r.getResponsable().getId()
         );
 
-        form.setObservacion(r.getObservacion());
+        // El motivo anterior sigue en el reporte y en su historial.
+        form.setObservacion(reasignar ? "" : r.getObservacion());
 
         m.addAttribute("form", form);
 
@@ -657,6 +770,14 @@ public String estadisticas(
         Usuario u = actor(auth);
 
         validarAcceso(r, u);
+
+        if (r.getEstado() == Estado.CERRADO ||
+            r.getEstado() == Estado.RECHAZADO ||
+            estadosPermitidos(r, u).isEmpty()) {
+            throw new AccessDeniedException(
+                    "No puedes modificar este reporte en su estado actual"
+            );
+        }
 
         if (!errores.hasErrors()) {
 
@@ -690,6 +811,24 @@ public String estadisticas(
                     flash.addFlashAttribute(
                             "exito",
                             "Actualización registrada"
+                    );
+
+                    return "redirect:/gestion/" + id;
+
+                } catch (AccessDeniedException ex) {
+
+                    flash.addFlashAttribute(
+                        "error",
+                        "No tienes permiso para realizar esa modificación."
+                    );
+
+                    return "redirect:/gestion/" + id;
+
+                } catch (IllegalStateException ex) {
+
+                    flash.addFlashAttribute(
+                        "error",
+                        "No se pudo actualizar el reporte. Revisa su estado y plazo de atención."
                     );
 
                     return "redirect:/gestion/" + id;

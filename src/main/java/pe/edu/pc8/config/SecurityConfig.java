@@ -95,7 +95,6 @@ public class SecurityConfig {
             )
 
             .formLogin(AbstractHttpConfigurer::disable)
-
             .httpBasic(AbstractHttpConfigurer::disable)
 
             .authorizeHttpRequests(auth -> auth
@@ -147,8 +146,9 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> auth
 
             // =====================================
-            // PAGINAS PUBLICAS EXISTENTES
+            // PAGINAS PUBLICAS
             // =====================================
+
             .requestMatchers(
                 "/",
                 "/login",
@@ -162,38 +162,57 @@ public class SecurityConfig {
                 "/transparencia/mapa-publico",
                 "/css/**",
                 "/js/**",
+                "/img/**",
                 "/favicon.ico",
                 "/error"
             ).permitAll()
 
             // =====================================
-            // MODO INVITADO: CONSULTAR FORMULARIO
+            // MODO INVITADO
             // =====================================
+
             .requestMatchers(
                 HttpMethod.GET,
                 "/invitado/reportar",
                 "/invitado/recibido",
-                "/api/distritos/chorrillos"
+                "/api/distritos/chorrillos",
+                "/api/geocodificacion/inversa"
             ).permitAll()
 
-            // =====================================
-            // MODO INVITADO: ENVIAR REPORTE
-            // =====================================
             .requestMatchers(
                 HttpMethod.POST,
                 "/invitado/reportar"
             ).permitAll()
 
             // =====================================
-            // ADMINISTRADOR
+            // DASHBOARD ADMINISTRATIVO
+            // ADMIN Y SUPERVISOR
+            // IMPORTANTE: ANTES DE /admin/**
             // =====================================
+
             .requestMatchers(
+                "/admin/dashboard",
+                "/admin/dashboard/**"
+            ).hasAnyRole(
+                    "ADMIN",
+                    "SUPERVISOR",
+                    "FUNCIONARIO"
+            )
+
+            // =====================================
+            // RESTO DE ADMINISTRACION
+            // EXCLUSIVO ADMIN
+            // =====================================
+
+            .requestMatchers(
+                "/admin",
                 "/admin/**"
             ).hasRole("ADMIN")
 
             // =====================================
             // GESTION MUNICIPAL
             // =====================================
+
             .requestMatchers(
                 "/gestion",
                 "/gestion/**"
@@ -207,17 +226,22 @@ public class SecurityConfig {
             // =====================================
             // NOTIFICACIONES
             // =====================================
+
             .requestMatchers(
                 "/notificaciones",
                 "/notificaciones/**"
             ).hasAnyRole(
                 "CIUDADANO",
-                "MANTENIMIENTO"
+                "FUNCIONARIO",
+                "MANTENIMIENTO",
+                "SUPERVISOR",
+                "ADMIN"
             )
 
             // =====================================
             // PREFERENCIAS DEL CIUDADANO
             // =====================================
+
             .requestMatchers(
                 "/preferencias",
                 "/preferencias/**"
@@ -226,15 +250,16 @@ public class SecurityConfig {
             // =====================================
             // CATEGORIAS PERSONALIZADAS
             // =====================================
+
             .requestMatchers(
                 "/categorias/personalizadas",
                 "/categorias/personalizadas/**"
             ).hasRole("CIUDADANO")
 
             // =====================================
-            // REGISTRO Y SEGUIMIENTO DE REPORTES
-            // PARA CIUDADANOS AUTENTICADOS
+            // REPORTES DEL CIUDADANO
             // =====================================
+
             .requestMatchers(
                 "/mis-reportes",
                 "/reportes/nuevo",
@@ -242,14 +267,16 @@ public class SecurityConfig {
             ).hasRole("CIUDADANO")
 
             // =====================================
-            // DEMAS RUTAS: REQUIEREN INICIAR SESION
+            // RESTO DE RUTAS
             // =====================================
+
             .anyRequest().authenticated()
         );
 
         // ==========================================
-        // INICIO DE SESION WEB
+        // INICIO DE SESION
         // ==========================================
+
         http.formLogin(form -> form
 
             .loginPage("/login")
@@ -262,8 +289,29 @@ public class SecurityConfig {
         );
 
         // ==========================================
-        // CIERRE DE SESION WEB
+        // CIERRE DE SESION
         // ==========================================
+
+        http.exceptionHandling(ex -> ex
+            .accessDeniedHandler((request, response, exception) -> {
+
+                boolean loginPost =
+                    "POST".equalsIgnoreCase(request.getMethod())
+                    && "/login".equals(request.getServletPath());
+
+                if (loginPost && exception instanceof
+                        org.springframework.security.web.csrf.CsrfException) {
+
+                    response.sendRedirect(
+                        request.getContextPath() + "/login?sesion"
+                    );
+                    return;
+                }
+
+                response.sendError(403);
+            })
+        );
+
         http.logout(logout -> logout
 
             .logoutUrl("/logout")
