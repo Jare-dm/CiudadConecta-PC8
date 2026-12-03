@@ -3,6 +3,7 @@ package pe.edu.pc8.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.time.Duration;
 
 @Entity
 @Table(name = "reportes")
@@ -26,23 +27,13 @@ public class Reporte {
     @Column(nullable = false)
     private Categoria categoria;
 
-    // Los reportes antiguos mantienen el enum.
-    // Las categorías nuevas enlazan a esta tabla.
-
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "categoria_personalizada_id")
     private CategoriaPersonalizada categoriaPersonalizada;
 
     // ========================================
-    // NUEVO: SUBCATEGORÍA
+    // SUBCATEGORÍA
     // ========================================
-    //
-    // Puede ser null para:
-    // - Reportes registrados anteriormente.
-    // - Categorías personalizadas.
-    // - Categorías sin subcategorías definidas.
-    //
-    // Se guarda el nombre del enum en MariaDB.
 
     @Enumerated(EnumType.STRING)
     @Column(name = "subcategoria", length = 60)
@@ -57,6 +48,9 @@ public class Reporte {
 
     @Column(nullable = false, length = 260)
     private String ubicacion;
+
+    @Column(name = "referencia", length = 260)
+    private String referencia;
 
     private Double latitud;
     private Double longitud;
@@ -98,6 +92,10 @@ public class Reporte {
     private LocalDateTime creadoEn = LocalDateTime.now();
 
     private LocalDateTime actualizadoEn = LocalDateTime.now();
+
+
+    @Column(name = "fecha_pausa_sla")
+    private LocalDateTime fechaPausaSla;
 
     // ========================================
     // IDENTIDAD RESERVADA
@@ -151,8 +149,87 @@ public class Reporte {
             : categoriaPersonalizada.getNombre();
     }
 
+    public LocalDateTime getFechaPausaSla() {
+        return fechaPausaSla;
+    }
+
+    public void setFechaPausaSla(LocalDateTime v) {
+        fechaPausaSla = v;
+    }
+
+ // ========================================
+ // PAUSAR SLA
+ // ========================================
+
+ public void pausarSla(LocalDateTime ahora) {
+
+     if (estado != Estado.EN_ATENCION) {
+         throw new IllegalStateException(
+                 "El reporte no está en atención");
+     }
+
+     if (fechaLimite == null) {
+         throw new IllegalStateException(
+                 "El reporte no tiene fecha límite");
+     }
+
+     if (!fechaLimite.isAfter(ahora)) {
+         throw new IllegalStateException(
+                 "El plazo de atención ya venció");
+     }
+
+     if (fechaPausaSla != null) {
+         throw new IllegalStateException(
+                 "El plazo ya está pausado");
+     }
+
+     fechaPausaSla = ahora;
+ }
+
+ // ========================================
+ // REANUDAR SLA
+ // ========================================
+
+ public void reanudarSla(LocalDateTime ahora) {
+
+     if (estado != Estado.PENDIENTE_SUPERVISION) {
+         throw new IllegalStateException(
+                 "El reporte no está pendiente de supervisión");
+     }
+
+     if (fechaLimite == null) {
+         throw new IllegalStateException(
+                 "El reporte no tiene fecha límite");
+     }
+
+     // Compatibilidad con reportes pendientes
+     // creados antes de incorporar fechaPausaSla.
+     LocalDateTime inicioPausa =
+             fechaPausaSla != null
+                     ? fechaPausaSla
+                     : actualizadoEn;
+
+     if (inicioPausa == null || inicioPausa.isAfter(ahora)) {
+         throw new IllegalStateException(
+                 "No se puede determinar el inicio de la pausa");
+     }
+
+     Duration tiempoPausado =
+             Duration.between(inicioPausa, ahora);
+
+     fechaLimite = fechaLimite.plus(tiempoPausado);
+
+     fechaPausaSla = null;
+ }
+
+ private boolean slaEnEjecucion() {
+
+        return estado == Estado.ASIGNADO
+                || estado == Estado.EN_ATENCION;
+    }
+
     // ========================================
-    // NUEVO: MÉTODOS DE SUBCATEGORÍA
+    // MÉTODOS DE SUBCATEGORÍA
     // ========================================
 
     public Subcategoria getSubcategoria() {
@@ -162,8 +239,6 @@ public class Reporte {
     public void setSubcategoria(Subcategoria v) {
         subcategoria = v;
     }
-
-    // Nombre legible para las vistas Thymeleaf.
 
     @Transient
     public String getSubcategoriaEtiqueta() {
@@ -191,6 +266,14 @@ public class Reporte {
 
     public void setUbicacion(String v) {
         ubicacion = v;
+    }
+
+    public String getReferencia() {
+        return referencia;
+    }
+
+    public void setReferencia(String v) {
+        referencia = v;
     }
 
     public Double getLatitud() {
@@ -305,38 +388,87 @@ public class Reporte {
         return identidadReservada;
     }
 
-    public void setIdentidadReservada(boolean identidadReservada) {
+    public void setIdentidadReservada(
+            boolean identidadReservada) {
+
         this.identidadReservada = identidadReservada;
     }
 
     // ========================================
-    // ESTADOS DE ATENCIÓN EXISTENTES
+    // ESTADOS DE ATENCIÓN
     // ========================================
 
     public boolean enProceso() {
 
         return estado != Estado.ATENDIDO
             && estado != Estado.CERRADO
-            && estado != Estado.RECHAZADO;
+            && estado != Estado.RECHAZADO
+            && estado != Estado.NO_ATENDIDO;
     }
+
+    // ========================================
+    // NUEVO: REPORTE NO ATENDIDO
+    // ========================================
+
+    @Transient
+    public boolean isNoAtendido() {
+
+        return estado == Estado.NO_ATENDIDO;
+    }
+
+    // ========================================
+    // REPORTE VENCIDO
+    // ========================================
 
     @Transient
     public boolean isVencido() {
 
-        return enProceso()
-            && fechaLimite != null
-            && LocalDateTime.now().isAfter(fechaLimite);
+        return slaEnEjecucion()
+                && fechaPausaSla == null
+                && fechaLimite != null
+                && !LocalDateTime.now().isBefore(fechaLimite);
     }
+    // ========================================
+    // REPORTE PRÓXIMO A VENCER
+    // ========================================
 
     @Transient
     public boolean isPorVencer() {
 
-        return enProceso()
-            && fechaLimite != null
-            && !isVencido()
-            && !LocalDateTime.now()
-                .plusHours(24)
-                .isBefore(fechaLimite);
+        if (!slaEnEjecucion()
+                || fechaPausaSla != null
+                || fechaLimite == null) {
+
+            return false;
+        }
+
+        LocalDateTime ahora = LocalDateTime.now();
+
+        return !isVencido()
+                && !ahora.plusHours(24).isBefore(fechaLimite);
+    }
+    // ========================================
+    // NUEVO: INCUMPLIMIENTO DEL PLAZO
+    // ========================================
+
+    @Transient
+    public boolean isIncumplimientoPlazo() {
+
+        return slaEnEjecucion()
+                && responsable != null
+                && fechaPausaSla == null
+                && fechaLimite != null
+                && !LocalDateTime.now().isBefore(fechaLimite);
+    }
+
+    // ========================================
+    // NUEVO: REPORTE REASIGNABLE
+    // ========================================
+
+    @Transient
+    public boolean isReasignable() {
+
+        return estado == Estado.NO_ATENDIDO;
     }
 
     // ========================================
@@ -357,10 +489,6 @@ public class Reporte {
 
     // ========================================
     // ASIGNACIÓN ATRASADA
-    //
-    // Un reporte lleva 48 horas o más
-    // sin responsable y sigue en una etapa
-    // inicial del proceso.
     // ========================================
 
     @Transient
@@ -380,9 +508,6 @@ public class Reporte {
 
     // ========================================
     // ASIGNACIÓN PRÓXIMA A ATRASARSE
-    //
-    // El reporte lleva entre 24 y 48 horas
-    // sin responsable.
     // ========================================
 
     @Transient

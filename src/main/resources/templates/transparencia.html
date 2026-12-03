@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
 
@@ -1580,6 +1581,151 @@
             background: #ffeb3b; color: #000;
         }
 
+
+        /* CiudadConecta PC8: RANKING — nombres destacados y vista accesible */
+        .pc8-rank-card {
+            margin: 22px 0;
+            border: 1px solid #cfdfed;
+            border-radius: 14px;
+            box-shadow: 0 6px 20px rgba(16, 43, 70, .05);
+        }
+        .pc8-rank-card h2 { color: #153b60; font-size: 1.2rem; margin: 0 0 8px; }
+        .pc8-rank-card h3 { color: #153b60; font-size: 1rem; margin: 12px 0; }
+        .pc8-rank-intro { color: #4e6478; font-size: .92rem; line-height: 1.55; }
+        .pc8-rank-periodo {
+            display: inline-block; background: #dff1fb; color: #164f7c;
+            font-size: .8rem; border-radius: 20px; padding: 5px 11px;
+            font-weight: 750; white-space: nowrap;
+        }
+        .pc8-rank-rows { display: grid; gap: 12px; margin-top: 18px; }
+        .pc8-rank-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 10px 18px;
+            border: 1px solid #dce8f3;
+            border-left: 4px solid #1479b1;
+            border-radius: 11px;
+            padding: 13px 16px;
+            background: #f7fbff;
+        }
+        .pc8-rank-identidad {
+            display: flex; flex-direction: column; align-items: flex-start;
+            gap: 5px; min-width: 0;
+        }
+        .pc8-rank-num {
+            display: inline-block; font-size: .74rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: .05em;
+            color: #216b9a;
+        }
+        .pc8-rank-persona {
+            display: block;
+            color: #102e4d;
+            font-size: clamp(1.15rem, 1.8vw, 1.38rem);
+            font-weight: 800;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+        .pc8-rank-count {
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 7px 12px;
+            border: 1px solid #c0d9eb;
+            border-radius: 999px;
+            background: #e3f2fc;
+            color: #174c75;
+            font-size: .9rem;
+            font-weight: 800;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        .pc8-rank-track {
+            grid-column: 1 / -1;
+            height: 10px;
+            width: 100%;
+            border-radius: 999px;
+            background: #d8e8f4;
+            overflow: hidden;
+        }
+        .pc8-rank-bar {
+            display: block;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #168bb4, #075c96);
+        }
+        .pc8-rank-caption { margin-top: 14px; color: #4e6478; font-size: .83rem; line-height: 1.5; }
+        .pc8-rank-row.pc8-top-1 { border-left-color: #c28a18; background: linear-gradient(110deg,#fff9e9,#f7fbff); }
+        .pc8-rank-row.pc8-top-2 { border-left-color: #7b8997; }
+        .pc8-rank-row.pc8-top-3 { border-left-color: #a96b45; }
+        .pc8-rank-row.pc8-top-1 .pc8-rank-num { color: #805b0c; }
+        .pc8-rank-row.pc8-top-2 .pc8-rank-num { color: #526171; }
+        .pc8-rank-row.pc8-top-3 .pc8-rank-num { color: #854b2b; }
+        .pc8-rank-private-note { margin: 12px 0 0; padding: 10px 13px; border-radius: 10px; background: #f2f7fb; color: #34536e; font-size: .82rem; }
+        .pc8-rank-private-stat { display: inline-flex; min-width: 42px; justify-content: center; padding: 4px 9px; border-radius: 999px; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .pc8-rank-private-stat.no { color: #963b36; background: #fff0ee; border: 1px solid #f0cfca; }
+        .pc8-rank-private-stat.yes { color: #176b49; background: #eaf7f0; border: 1px solid #cce8d8; }
+        .pc8-rank-private-stat.pending { color: #375d7d; background: #edf4fa; border: 1px solid #d5e3ef; }
+        .pc8-rank-mini-track { width: 76px; height: 5px; margin: 5px 0 0 auto; overflow: hidden; border-radius: 99px; background: #e6edf3; }
+        .pc8-rank-mini-fill { display: block; height: 100%; border-radius: inherit; }
+        .pc8-rank-mini-fill.yes { background: #24966b; }
+        .pc8-rank-mini-fill.no { background: #c94e45; }
+        html.contraste-alto .pc8-rank-mini-track { background: #333 !important; border: 1px solid #ffeb3b; }
+        html.contraste-alto .pc8-rank-mini-fill { background: #ffeb3b !important; }
+
+        /* Panel interno de resultados: exclusivamente SUPERVISOR y ADMIN */
+        .pc8-rank-alertas { margin: 18px 0; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+        .pc8-rank-indicador { background: #f1f7fc; border: 1px solid #d7e6f2; border-radius: 12px; padding: 15px; min-width: 0; }
+        .pc8-rank-indicador strong { display:block; font-size: clamp(1.2rem,2vw,1.85rem); line-height:1.25; color:#153f66; overflow-wrap:anywhere; }
+        .pc8-rank-indicador span { font-size: .82rem; color:#3c5b76; }
+        .pc8-rank-interno { border-top: 4px solid #116c9c; }
+        .pc8-rank-interno .pc8-rank-table { margin-top: 18px; }
+        .pc8-rank-interno .pc8-rank-table table { font-size: .88rem; }
+        .pc8-rank-interno .pc8-rank-table th { white-space: nowrap; }
+        .pc8-rank-interno .pc8-rank-table td, .pc8-rank-interno .pc8-rank-table th { padding: 12px; }
+        .pc8-rank-interno .pc8-rank-table td a { color:#075a91; text-decoration: underline; }
+        .pc8-rank-interno .pc8-rank-table td.num { text-align:right; font-variant-numeric:tabular-nums; }
+        .pc8-rank-interno .pc8-rank-table th.num { text-align:right; }
+        .pc8-rank-separador { margin: 23px 0 14px; border: 0; border-top: 1px solid #d7e6f2; }
+        @media (max-width: 700px) {
+            .pc8-rank-alertas { grid-template-columns: repeat(2, minmax(0,1fr)); }
+            .pc8-rank-row { grid-template-columns: minmax(0,1fr); padding: 12px; }
+            .pc8-rank-track { grid-column: 1; }
+            .pc8-rank-count { justify-self: start; }
+        }
+        @media (max-width: 430px) { .pc8-rank-alertas { grid-template-columns: 1fr; } }
+        html.contraste-alto .pc8-rank-card,
+        html.contraste-alto .pc8-rank-row,
+        html.contraste-alto .pc8-rank-private-note,
+        html.contraste-alto .pc8-rank-private-stat,
+        html.contraste-alto .pc8-rank-indicador,
+        html.contraste-alto .pc8-rank-periodo,
+        html.contraste-alto .pc8-rank-count {
+            background: #000 !important;
+            color: #fff !important;
+            border-color: #ffeb3b !important;
+            box-shadow: none !important;
+        }
+        html.contraste-alto .pc8-rank-card h2,
+        html.contraste-alto .pc8-rank-card h3,
+        html.contraste-alto .pc8-rank-intro,
+        html.contraste-alto .pc8-rank-num,
+        html.contraste-alto .pc8-rank-persona,
+        html.contraste-alto .pc8-rank-caption,
+        html.contraste-alto .pc8-rank-indicador strong,
+        html.contraste-alto .pc8-rank-indicador span { color: #fff !important; }
+        html.contraste-alto .pc8-rank-track { background: #333 !important; }
+        html.contraste-alto .pc8-rank-bar { background: #ffeb3b !important; }
+        /* Navegación entre paneles municipales */
+        .pc8-panel-nav { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; margin-bottom:18px; border-left:4px solid var(--blue); }
+        .pc8-panel-nav h2 { margin:0 0 4px; font-size:1.05rem; color:var(--navy); }
+        .pc8-panel-nav p { margin:0; color:var(--muted); font-size:.85rem; }
+        .pc8-panel-nav-actions { display:flex; flex-wrap:wrap; gap:9px; }
+        .pc8-panel-link { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:9px 14px; border-radius:8px; text-decoration:none; font-weight:750; background:var(--navy); color:#fff; }
+        .pc8-panel-link:hover { background:var(--navy-dark); color:#fff; }
+        .pc8-panel-link.secondary { background:#eaf3fb; color:var(--navy); border:1px solid var(--line); }
+        .pc8-panel-link.secondary:hover { background:#dceefa; }
+        html.contraste-alto .pc8-panel-nav, html.contraste-alto .pc8-panel-link { background:#000 !important; color:#ffeb3b !important; border:1px solid #ffeb3b !important; }
+        html.contraste-alto .pc8-panel-nav h2, html.contraste-alto .pc8-panel-nav p { color:#fff !important; }
+        @media(max-width:750px) { .pc8-panel-nav-actions { width:100%; } .pc8-panel-link { flex:1 1 180px; } }
     </style>
 
     <!-- Restaurar preferencias de todas las páginas antes de mostrarlas -->
@@ -1594,6 +1740,7 @@
       })();
     </script>
 
+<link rel="stylesheet" th:href="@{/css/pc8-cabecera-chorrillos.css}" href="/css/pc8-cabecera-chorrillos.css">
 </head>
 
 <body>
@@ -1604,58 +1751,36 @@
 
 </a>
 
-<!-- ENCABEZADO -->
-
-<header class="topbar">
-
-    <a class="brand" th:href="@{/}" href="/">
-
-        <span class="brand-icon" aria-hidden="true">
-            <svg viewBox="0 0 40 40" width="26" height="26" focusable="false" aria-hidden="true">
-                <path d="M20 1.5 L25 15 L38.5 20 L25 25 L20 38.5 L15 25 L1.5 20 L15 15 Z"/>
-            </svg>
+<!-- ENCABEZADO DE TRANSPARENCIA: PUBLICO Y SEGUN ROL -->
+<header class="topbar pc8-header-modern pc8-trans-header">
+    <a class="brand" th:href="@{/}" href="/" aria-label="CiudadConecta, ir al inicio">
+        <span class="pc8-brand-mark">
+            <img class="pc8-trans-logo-chorrillos"
+                 th:src="@{/img/logo-chorrillos.png}"
+                 src="/img/logo-chorrillos.png"
+                 alt="Chorrillos, ciudad para todos"
+                 width="80" height="80" decoding="async">
         </span>
-
-        <span>
-
-            <span class="brand-name">
-
-                CiudadConecta
-
-            </span>
-
-            <span class="brand-sub">
-
-                PARTICIPACIÓN CIUDADANA
-
-            </span>
-
+        <span class="pc8-trans-brand-text">
+            <span class="brand-name">Ciudad<span class="pc8-brand-acento">Conecta</span></span>
+            <span class="brand-sub">Participación ciudadana · Chorrillos</span>
         </span>
-
     </a>
 
-    <nav class="toplinks"
-
-         aria-label="Navegación superior">
-
-        <a th:href="@{/}" href="/">
-
-            Inicio
-
-        </a>
-
-        <a th:href="@{/transparencia}"
-
-           href="/transparencia"
-
-           aria-current="page">
-
-            Transparencia
-
-        </a>
-
+    <nav class="toplinks pc8-trans-toplinks" aria-label="Navegación superior">
+        <a th:href="@{/}" href="/">Inicio</a>
+        <a sec:authorize="isAnonymous()" th:href="@{/invitado/reportar}" href="/invitado/reportar">Reportar</a>
+        <a sec:authorize="hasRole('CIUDADANO')" th:href="@{/reportes/nuevo}" href="/reportes/nuevo">Reportar</a>
+        <a sec:authorize="hasAnyRole('FUNCIONARIO','MANTENIMIENTO','SUPERVISOR','ADMIN')"
+           th:href="@{/gestion}" href="/gestion">Gestión</a>
+        <a th:href="@{/transparencia}" href="/transparencia" aria-current="page">Transparencia</a>
+        <a sec:authorize="hasAnyRole('ADMIN','SUPERVISOR','FUNCIONARIO')" th:href="@{/admin/dashboard}">Dashboard de gestión</a>
+        <a th:href="@{/manual}" href="/manual">Ayuda</a>
+        <a sec:authorize="isAnonymous()" class="pc8-trans-login"
+           th:href="@{/login}" href="/login">Iniciar sesión</a>
+        <a sec:authorize="isAuthenticated()" class="pc8-trans-login"
+           th:href="@{/inicio}" href="/inicio">Mi cuenta</a>
     </nav>
-
 </header>
 
 <!-- Las mismas herramientas de la Landing Page: mismos IDs y JS -->
@@ -1758,6 +1883,17 @@
         </span>
 
     </div>
+
+    <section class="card pc8-panel-nav" sec:authorize="hasAnyRole('ADMIN','SUPERVISOR','FUNCIONARIO')" aria-label="Accesos a la gestión municipal">
+        <div>
+            <h2>Gestión y desempeño municipal</h2>
+            <p>Consulta el ranking completo, capacidad operativa, vencimientos e historial por trabajador.</p>
+        </div>
+        <div class="pc8-panel-nav-actions">
+            <a class="pc8-panel-link" th:href="@{/admin/dashboard}">Dashboard de gestión →</a>
+            <a class="pc8-panel-link secondary" th:if="${vistaSupervision}" href="#panel-funcionario">Ranking e historiales ↓</a>
+        </div>
+    </section>
 
     <!-- PROTECCIÓN DE DATOS -->
 
@@ -2185,7 +2321,133 @@
 
     </section>
 
-    <!-- GRÁFICOS -->
+
+    <!-- RANKING PUBLICO: nombres anonimizados siempre; solo muestra atenciones -->
+    <section class="card pc8-rank-card" id="ranking-personal" aria-labelledby="pc8-rank-titulo">
+        <div class="section-head">
+            <h2 id="pc8-rank-titulo">Ranking público de reportes atendidos</h2>
+            <span class="pc8-rank-periodo">Últimos 30 días</span>
+        </div>
+        <p class="pc8-rank-intro">
+            Trabajadores con más reportes que permanecen en estado
+            <strong>ATENDIDO o CERRADO</strong> tras la gestión durante los últimos 30 días.
+            Si un ciudadano confirma que el problema continúa, ese reporte deja de contar
+            como atención pública exitosa. Este ranking público
+            muestra únicamente las atenciones; no publica reportes no atendidos,
+            rechazos, motivos ni historiales internos. Por privacidad, los apellidos
+            se mantienen ocultos.
+        </p>
+        <div class="pc8-rank-rows" role="list" th:if="${!#lists.isEmpty(rankingPublico)}">
+            <div class="pc8-rank-row" role="listitem" th:each="p : ${rankingPublico}"
+                 th:classappend="${p.puesto == 1} ? ' pc8-top-1' : (${p.puesto == 2} ? ' pc8-top-2' : (${p.puesto == 3} ? ' pc8-top-3' : ''))">
+                <div class="pc8-rank-identidad">
+                    <span class="pc8-rank-num" th:text="|Puesto ${p.puesto}|">Puesto 1</span>
+                    <strong class="pc8-rank-persona" th:text="${p.nombre}">Camila ********</strong>
+                </div>
+                <strong class="pc8-rank-count" th:text="|${p.atenciones} reportes|">7 reportes</strong>
+                <div class="pc8-rank-track" aria-hidden="true">
+                    <span class="pc8-rank-bar" th:style="|width:${p.porcentaje}%;|"></span>
+                </div>
+            </div>
+        </div>
+        <p th:if="${#lists.isEmpty(rankingPublico)}" class="pc8-rank-intro">
+            Todavía no hay atenciones registradas y atribuibles al personal en los últimos 30 días.
+        </p>
+        <p class="pc8-rank-caption">
+            El ranking es independiente de los filtros del dashboard. Cuenta la primera
+            transición registrada a <strong>Atendido</strong>, atribuida al responsable de la
+            asignación cuando ese dato está disponible; no necesariamente identifica a quien
+            realizó físicamente la reparación.
+        </p>
+    </section>
+
+    <!-- MISMA URL: DATOS INTERNOS PARA PERSONAL MUNICIPAL AUTORIZADO -->
+    <section class="card pc8-rank-card pc8-rank-interno" th:if="${vistaSupervision}" sec:authorize="hasAnyRole('ADMIN','SUPERVISOR','FUNCIONARIO')"
+             id="panel-funcionario" aria-labelledby="pc8-rank-interno-titulo">
+        <div class="section-head">
+            <h2 id="pc8-rank-interno-titulo">Panel interno de desempeño y decisiones</h2>
+            <span class="pc8-rank-periodo">Personal municipal autorizado</span>
+        </div>
+        <p class="pc8-rank-intro">
+            Indicadores operativos del equipo y resultados individuales de los últimos
+            30 días. Esta sección solo se entrega a cuentas con rol FUNCIONARIO, SUPERVISOR o ADMIN.
+        </p>
+        <div class="pc8-rank-alertas" aria-label="Indicadores operativos del equipo">
+            <div class="pc8-rank-indicador"><strong th:text="${rankingInterno.alertas.pendientes}">0</strong><span>Pendientes actualmente</span></div>
+            <div class="pc8-rank-indicador"><strong th:text="${rankingInterno.alertas.sinAsignar}">0</strong><span>Pendientes sin responsable</span></div>
+            <div class="pc8-rank-indicador"><strong th:text="${rankingInterno.alertas.vencidos}">0</strong><span>Pendientes vencidos</span></div>
+            <div class="pc8-rank-indicador"><strong th:text="${rankingInterno.alertas.porVencer}">0</strong><span>Por vencer en 24 horas</span></div>
+            <div class="pc8-rank-indicador"><strong th:text="${rankingInterno.alertas.atendidosUltimos30Dias}">0</strong><span>Primeras atenciones en 30 días</span></div>
+            <div class="pc8-rank-indicador"><strong th:text="${rankingInterno.alertas.promedioHorasHastaAtencion}">—</strong><span>Tiempo promedio hasta primera atención (30 días)</span></div>
+        </div>
+
+        <div class="pc8-panel-nav-actions" style="margin:16px 0">
+            <a class="pc8-panel-link" th:href="@{/admin/dashboard}">Ver ranking completo y capacidad operativa →</a>
+        </div>
+        <h3 id="pc8-ranking-equipo-titulo">Ranking interno de desempeño por trabajador</h3>
+        <p class="pc8-rank-intro">Ordenado desde quien registra más reportes No atendidos hasta quien registra menos. Cada reporte se cuenta una vez por trabajador y resultado. Atendidos y No atendidos corresponden a los últimos 30 días; pendientes y vencidos reflejan la carga actual.</p>
+        <div class="table-wrap pc8-rank-table">
+            <table aria-labelledby="pc8-ranking-equipo-titulo">
+                <thead><tr>
+                    <th scope="col">#</th><th scope="col">Trabajador</th><th scope="col">Rol</th>
+                    <th scope="col" class="num">Atendidos (30 d)</th>
+                    <th scope="col" class="num">No atendidos (30 d)</th>
+                    <th scope="col" class="num">Pendientes asignados</th>
+                    <th scope="col" class="num">Vencidos asignados</th>
+                    <th scope="col">Historial</th>
+                </tr></thead>
+                <tbody>
+                    <tr th:each="p, i : ${rankingInterno.ranking}">
+                        <td th:text="${i.count}">1</td>
+                        <td th:text="${p.nombre}">Personal municipal</td>
+                        <td th:text="${p.rol}">MANTENIMIENTO</td>
+                        <td class="num">
+                            <span class="pc8-rank-private-stat yes" th:text="${p.atenciones30Dias}">0</span>
+                            <div class="pc8-rank-mini-track" aria-hidden="true"><span class="pc8-rank-mini-fill yes" th:style="|width:${p.porcentajeAtenciones}%;|"></span></div>
+                        </td>
+                        <td class="num">
+                            <span class="pc8-rank-private-stat no" th:text="${p.noAtendidos30Dias}">0</span>
+                            <div class="pc8-rank-mini-track" aria-hidden="true"><span class="pc8-rank-mini-fill no" th:style="|width:${p.porcentajeNoAtenciones}%;|"></span></div>
+                        </td>
+                        <td class="num"><span class="pc8-rank-private-stat pending" th:text="${p.pendientesAsignados}">0</span></td>
+                        <td class="num"><span class="pc8-rank-private-stat pending" th:text="${p.vencidosAsignados}">0</span></td>
+                        <td><a class="pc8-panel-link secondary" th:href="@{/admin/dashboard/funcionarios/{id}(id=${p.id})}" th:attr="aria-label=|Ver historial de ${p.nombre}|">Ver historial</a></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(rankingInterno.ranking)}"><td colspan="8">No hay personal operativo registrado.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <hr class="pc8-rank-separador">
+        <h3 id="pc8-casos-prioritarios-titulo">Casos pendientes más antiguos</h3>
+        <p class="pc8-rank-intro">Ocho casos abiertos ordenados por fecha de creación, para priorizar la atención municipal.</p>
+        <div class="table-wrap pc8-rank-table">
+            <table aria-labelledby="pc8-casos-prioritarios-titulo">
+                <thead><tr>
+                    <th scope="col">Código</th><th scope="col">Categoría</th>
+                    <th scope="col">Estado</th><th scope="col">Responsable</th><th scope="col" class="num">Días abiertos</th>
+                </tr></thead>
+                <tbody>
+                    <tr th:each="c : ${rankingInterno.antiguos}">
+                        <td><a th:href="@{/gestion/{id}(id=${c.id})}" th:text="${c.codigo}">PC8-...</a></td>
+                        <td th:text="${c.categoria}">Categoría</td>
+                        <td th:text="${c.estado}">Estado</td>
+                        <td th:text="${c.responsable}">Sin asignar</td>
+                        <td class="num" th:text="${c.diasAbierto}">0</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(rankingInterno.antiguos)}"><td colspan="5">No hay incidencias pendientes.</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="pc8-rank-private-note">
+            Los resultados No atendidos se atribuyen al responsable que tenía asignada la tarea
+            cuando se registró el incumplimiento o la confirmación negativa del ciudadano.
+            Las métricas no son una calificación automática: deben revisarse la complejidad,
+            la zona, la carga, las reasignaciones y la evidencia de cada caso.
+        </p>
+    </section>
+
+        <!-- GRÁFICOS -->
 
     <section class="charts"
 

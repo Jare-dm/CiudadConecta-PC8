@@ -52,9 +52,13 @@ public class ReporteForm {
     @Size(
         min = 8,
         max = 260,
-        message = "Indica una dirección o referencia de al menos 8 caracteres"
+        message = "Indica una dirección de al menos 8 caracteres"
     )
     private String ubicacion;
+
+    /** Dato adicional opcional, por ejemplo "frente al parque". */
+    @Size(max = 260, message = "La referencia debe tener como máximo 260 caracteres")
+    private String referencia;
 
     // ==========================================
     // LATITUD
@@ -141,6 +145,14 @@ public class ReporteForm {
 
     public void setUbicacion(String v) {
         ubicacion = v;
+    }
+
+    public String getReferencia() {
+        return referencia;
+    }
+
+    public void setReferencia(String v) {
+        referencia = v;
     }
 
     public Double getLatitud() {

@@ -14,7 +14,7 @@ import pe.edu.pc8.repository.*;
 
 @Controller
 @RequestMapping("/notificaciones")
-@PreAuthorize("hasAnyRole('CIUDADANO','MANTENIMIENTO')")
+@PreAuthorize("hasAnyRole('CIUDADANO','MANTENIMIENTO','SUPERVISOR')")
 public class NotificacionController {
 
     private final UsuarioRepository usuarios;

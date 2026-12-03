@@ -26,6 +26,7 @@
     const descripcion = document.getElementById('descripcion');
     const contador = document.getElementById('pc8-descripcion-contador');
     const ubicacion = document.getElementById('ubicacion');
+    const referencia = document.getElementById('referencia');
 
     const lat = document.getElementById('latitud');
     const lon = document.getElementById('longitud');
@@ -337,6 +338,11 @@
             'pc8-resumen-ubicacion'
         ).textContent =
             ubicacion.value.trim() || 'Sin ubicación';
+
+        const resumenReferencia = document.getElementById('pc8-resumen-referencia');
+        if (resumenReferencia) {
+            resumenReferencia.textContent = referencia?.value.trim() || 'Sin referencia adicional';
+        }
 
         document.getElementById(
             'pc8-resumen-coordenadas'
@@ -1016,6 +1022,11 @@
 
         avisoMapa.textContent =
             'Ubicación seleccionada correctamente dentro de Chorrillos.';
+
+        // Notificar al servicio opcional de dirección aproximada.
+        document.dispatchEvent(new CustomEvent('pc8:ubicacion-seleccionada', {
+            detail: {latitud: a, longitud: b}
+        }));
     }
 
     function revisarManual() {

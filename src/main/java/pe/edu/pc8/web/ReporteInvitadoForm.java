@@ -18,9 +18,12 @@ public class ReporteInvitadoForm {
     @Size(min = 12, max = 1000, message = "Escribe entre 12 y 1000 caracteres")
     private String descripcion;
 
-    @NotBlank(message = "Indica una dirección o referencia")
+    @NotBlank(message = "Indica la dirección de la incidencia")
     @Size(min = 8, max = 260, message = "Escribe entre 8 y 260 caracteres")
     private String ubicacion;
+
+    @Size(max = 260, message = "La referencia no puede superar 260 caracteres")
+    private String referencia;
 
     @NotNull(message = "Señala una ubicación en el mapa o escribe la latitud")
     @DecimalMin(value = "-90", message = "Latitud no válida")
@@ -49,6 +52,8 @@ public class ReporteInvitadoForm {
     public void setDescripcion(String v) { descripcion = v; }
     public String getUbicacion() { return ubicacion; }
     public void setUbicacion(String v) { ubicacion = v; }
+    public String getReferencia() { return referencia; }
+    public void setReferencia(String v) { referencia = v; }
     public Double getLatitud() { return latitud; }
     public void setLatitud(Double v) { latitud = v; }
     public Double getLongitud() { return longitud; }

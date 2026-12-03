@@ -1,0 +1,39 @@
+/* CiudadConecta PC8 - logo original de Chorrillos.
+   Mantiene el nombre de la aplicación y no modifica menus ni accesibilidad. */
+.pc8-brand .pc8-logo-chorrillos {
+    display: block;
+    width: 70px;
+    height: 70px;
+    flex: 0 0 70px;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.75);
+}
+.topbar .pc8-trans-logo-chorrillos {
+    display: block;
+    width: 66px;
+    height: 66px;
+    flex: 0 0 66px;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.75);
+}
+@media (max-width: 600px) {
+    .pc8-brand .pc8-logo-chorrillos {
+        width: 58px;
+        height: 58px;
+        flex-basis: 58px;
+    }
+    .topbar .pc8-trans-logo-chorrillos {
+        width: 54px;
+        height: 54px;
+        flex-basis: 54px;
+    }
+}
+/* El fondo blanco del logo preserva el contraste sobre la barra azul. */
+html.contraste-alto .pc8-logo-chorrillos,
+html.contraste-alto .pc8-trans-logo-chorrillos {
+    border: 2px solid #ffeb3b !important;
+}

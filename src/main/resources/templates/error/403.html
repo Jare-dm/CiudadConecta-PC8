@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Acceso restringido | CiudadConecta</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #17365d;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .panel {
+            max-width: 550px;
+            margin: 10vh auto;
+            padding: 40px;
+            background: white;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 8px 30px #00000012;
+        }
+
+        .codigo {
+            font-size: 65px;
+            font-weight: bold;
+        }
+
+        a {
+            display: inline-block;
+            background: #17365d;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            text-decoration: none;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="panel">
+        <h2>CiudadConecta</h2>
+        <div class="codigo">403</div>
+
+        <h1>Acceso restringido</h1>
+
+        <p>
+            No tienes autorización para realizar esta operación
+            o la sesión del formulario ya no es válida.
+        </p>
+
+        <p>
+            Regresa al inicio y vuelve a intentarlo.
+        </p>
+
+        <a th:href="@{/}">Volver al inicio</a>
+    </main>
+</body>
+
+</html>

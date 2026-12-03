@@ -376,6 +376,12 @@
                             Ubicación
                         </div>
                     </div>
+                    <!-- REFERENCIA DEL REPORTE (OPCIONAL) -->
+                    <div class="pc8-detalle-dato"
+                         th:if="${reporte.referencia != null and !#strings.isEmpty(reporte.referencia)}">
+                        <div class="pc8-detalle-etiqueta">Referencia adicional</div>
+                        <div class="pc8-detalle-valor" th:text="${reporte.referencia}">Referencia</div>
+                    </div>
                     <!-- ÁREA MUNICIPAL -->
                     <div class="pc8-detalle-dato">
                         <div class="pc8-detalle-etiqueta">

@@ -760,29 +760,41 @@ html.contraste-alto .pc8-resumen-acciones {
 
 				<div class="pc8-panel-cuerpo">
 
-					<!-- DIRECCIÓN -->
-
-					<div class="mb-4">
-
-						<label for="ubicacion" class="form-label fw-semibold">
-
-							Dirección o referencia <span aria-label="obligatorio">*</span>
-
-						</label> <input id="ubicacion" th:field="*{ubicacion}"
-
-							class="form-control" minlength="8" maxlength="260" required
-
-							placeholder="Ej. Av. Defensores del Morro, frente a un parque"
-
-							aria-describedby="pc8-ubicacion-ayuda">
-
-						<p id="pc8-ubicacion-ayuda" class="form-text">Incluye una
-
-							referencia fácil de reconocer para el personal municipal.</p>
-
-						<div class="text-danger small" th:errors="*{ubicacion}"></div>
-
-					</div>
+					<!-- DIRECCIÓN AUTOMÁTICA + REFERENCIA OPCIONAL -->
+                    <div class="mb-4">
+                        <label for="ubicacion" class="form-label fw-semibold">
+                            Dirección de la incidencia <span aria-label="obligatorio">*</span>
+                        </label>
+                        <input id="ubicacion" th:field="*{ubicacion}" class="form-control"
+                               minlength="8" maxlength="260" required
+                               placeholder="Se completará al seleccionar el punto en el mapa"
+                               aria-describedby="pc8-ubicacion-ayuda pc8-geocodificacion-estado">
+                        <p id="pc8-ubicacion-ayuda" class="form-text">
+                            Selecciona el punto en el mapa: la calle o avenida se completará automáticamente.
+                            Verifica la dirección; si no está disponible, escríbela manualmente.
+                        </p>
+                        <p id="pc8-geocodificacion-estado" class="small text-secondary" role="status" aria-live="polite">
+                            Esperando que selecciones una ubicación en el mapa.
+                        </p>
+                        <button id="pc8-geocodificacion-reintentar" type="button"
+                                class="btn btn-outline-primary btn-sm" hidden>
+                            Volver a buscar dirección
+                        </button>
+                        <button id="pc8-geocodificacion-usar" type="button"
+                                class="btn btn-outline-primary btn-sm" hidden>
+                            Usar dirección sugerida
+                        </button>
+                        <div class="text-danger small" th:errors="*{ubicacion}"></div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="referencia" class="form-label fw-semibold">
+                            Referencia adicional <span class="text-secondary">(opcional)</span>
+                        </label>
+                        <input id="referencia" th:field="*{referencia}" class="form-control" maxlength="260"
+                               placeholder="Ej.: Frente a la puerta del colegio, junto al parque">
+                        <p class="form-text">Ayuda a encontrar el lugar, pero puedes dejar este campo vacío.</p>
+                        <div class="text-danger small" th:errors="*{referencia}"></div>
+                    </div>
 
 					<!-- MAPA -->
 
@@ -1056,11 +1068,15 @@ html.contraste-alto .pc8-resumen-acciones {
 
 							<div>
 
-								<dt>Dirección o referencia</dt>
+								<dt>Dirección</dt>
 
 								<dd id="pc8-resumen-ubicacion">—</dd>
 
 							</div>
+                            <div>
+                                <dt>Referencia adicional</dt>
+                                <dd id="pc8-resumen-referencia">Sin referencia adicional</dd>
+                            </div>
 
 							<div>
 
@@ -1341,6 +1357,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 </script>
 
+    <script th:src="@{/js/pc8-geocodificacion.js}" defer></script>
 	<footer th:replace="~{fragments/base :: footer}"> </footer>
 
 </body>
