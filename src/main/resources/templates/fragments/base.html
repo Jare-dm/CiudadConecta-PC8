@@ -1,47 +1,56 @@
-
 <!DOCTYPE html>
+
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
+
 	xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
+
+
 <head th:fragment="head(titulo)">
+
+
+
 
 
 <!-- GOOGLE TAG MANAGER - CIUDADCONECTA -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
+<!-- Identificar páginas públicas y usuarios anónimos -->
 <script sec:authorize="isAnonymous()">
-(function () {
+    window.pc8AnalyticsPublico = true;
+</script>
 
+<!-- CONSENTIMIENTO Y PREFERENCIAS: TODAS LAS PÁGINAS -->
+<script>
+(function () {
     'use strict';
+
+    const clave = 'pc8-analytics-consent-v1';
+    const idMedicion = 'G-C03YPKG74C';
+    const idContenedor = 'GTM-NPMLLFSG';
+    const dominioProduccion = 'ciudadconecta-pc8.onrender.com';
 
     const paginasPermitidas = [
         '/',
         '/que-reportar',
         '/manual',
         '/accesibilidad',
-        '/invitado'
+        '/invitado',
+        '/invitado/reportar'
     ];
 
-    const clave = 'pc8-analytics-consent-v1';
-
-    if (window.location.hostname !==
-        'ciudadconecta-pc8.onrender.com') {
-        return;
-    }
-
-    if (!paginasPermitidas.includes(window.location.pathname)
-        || window.location.search
-        || window.location.hash) {
-        return;
-    }
-
     let decision = null;
+
+    window['ga-disable-' + idMedicion] = true;
 
     try {
         decision = localStorage.getItem(clave);
     } catch (error) {
-        // Si el almacenamiento no está disponible,
-        // no se conservará la decisión.
+        decision = null;
+    }
+
+    if (decision !== 'aceptado' && decision !== 'rechazado') {
+        decision = null;
     }
 
     function guardarDecision(valor) {
@@ -53,28 +62,59 @@
         }
     }
 
-    function cargarAnalytics() {
+    function esPaginaPublicaAutorizada() {
+        return window.pc8AnalyticsPublico === true
+            && window.location.hostname === dominioProduccion
+            && paginasPermitidas.includes(window.location.pathname)
+            && !window.location.search
+            && !window.location.hash;
+    }
 
-        window['ga-disable-G-C03YPKG74C'] = false;
-
-
-        if (document.getElementById('pc8-gtm')) {
+    function actualizarConsentimiento(valor) {
+        if (typeof window.gtag !== 'function') {
             return;
         }
 
+        window.gtag('consent', 'update', {
+            analytics_storage: valor,
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied'
+        });
+    }
+
+    function cargarAnalytics() {
+        if (decision !== 'aceptado'
+            || !esPaginaPublicaAutorizada()) {
+            return;
+        }
+
+        window['ga-disable-' + idMedicion] = false;
+
         window.dataLayer = window.dataLayer || [];
 
-        window.gtag = function () {
-            window.dataLayer.push(arguments);
-        };
+        if (typeof window.gtag !== 'function') {
+            window.gtag = function () {
+                window.dataLayer.push(arguments);
+            };
+        }
 
+        if (document.getElementById('pc8-gtm')) {
+            actualizarConsentimiento('granted');
+            return;
+        }
+
+        // Primero denegar y después actualizar con el permiso.
         window.gtag('consent', 'default', {
-            analytics_storage: 'granted',
+            analytics_storage: 'denied',
             ad_storage: 'denied',
             ad_user_data: 'denied',
             ad_personalization: 'denied'
         });
 
+        actualizarConsentimiento('granted');
+
+        // Evitar transmitir parámetros de URL y referente.
         window.gtag('set', {
             page_referrer: '',
             page_location: window.location.origin
@@ -89,18 +129,34 @@
         });
 
         const script = document.createElement('script');
-
         script.id = 'pc8-gtm';
         script.async = true;
         script.referrerPolicy = 'no-referrer';
         script.src =
-            'https://www.googletagmanager.com/gtm.js?id=GTM-NPMLLFSG';
+            'https://www.googletagmanager.com/gtm.js?id='
+            + idContenedor;
+
+        script.onerror = function () {
+            script.remove();
+            window['ga-disable-' + idMedicion] = true;
+        };
 
         document.head.appendChild(script);
     }
 
-    function mostrarPreferencias() {
+    function eliminarCookiesAnalytics() {
+        document.cookie.split(';').forEach(function (cookie) {
+            const nombre = cookie.split('=')[0].trim();
 
+            if (nombre === '_ga' || nombre.startsWith('_ga_')) {
+                document.cookie = nombre
+                    + '=; Max-Age=0; path=/; SameSite=Lax'
+                    + (location.protocol === 'https:' ? '; Secure' : '');
+            }
+        });
+    }
+
+    function mostrarPreferencias() {
         const anterior =
             document.getElementById('pc8-aviso-analytics');
 
@@ -111,25 +167,33 @@
         const aviso = document.createElement('section');
 
         aviso.id = 'pc8-aviso-analytics';
+        aviso.setAttribute('role', 'dialog');
+        aviso.setAttribute('aria-modal', 'false');
         aviso.setAttribute('aria-label',
-            'Preferencias de cookies de análisis');
+            'Preferencias de privacidad y cookies');
 
         aviso.style.cssText =
-            'position:fixed;bottom:65px;left:16px;' +
-            'right:16px;max-width:480px;z-index:9999;' +
-            'background:#fff;color:#102b46;padding:20px;' +
-            'border:1px solid #102b46;border-radius:12px;' +
-            'box-shadow:0 4px 18px rgba(0,0,0,.2);';
+            'position:fixed;bottom:76px;left:16px;'
+            + 'width:calc(100% - 32px);max-width:480px;'
+            + 'max-height:calc(100vh - 100px);overflow-y:auto;'
+            + 'box-sizing:border-box;z-index:20000;'
+            + 'background:#fff;color:#102b46;padding:20px;'
+            + 'border:1px solid #102b46;border-radius:12px;'
+            + 'box-shadow:0 4px 18px rgba(0,0,0,.2);';
 
         aviso.innerHTML = `
             <h2 class="h5">Privacidad y cookies</h2>
 
             <p>
-                Utilizamos Google Analytics, de forma
-                opcional, para conocer el uso de las
-                páginas públicas de CiudadConecta.
-                Puedes rechazar la medición y continuar
-                utilizando nuestros servicios.
+                Utilizamos Google Analytics de forma opcional
+                para conocer cómo se utilizan las páginas
+                públicas de CiudadConecta y mejorar el servicio.
+            </p>
+
+            <p>
+                Puedes aceptar o rechazar esta medición.
+                Tu decisión no afecta al uso de la plataforma.
+                Puedes cambiar tus preferencias cuando quieras.
             </p>
 
             <div class="d-flex flex-wrap gap-2">
@@ -152,9 +216,9 @@
         document.getElementById(
             'pc8-aceptar-analytics'
         ).addEventListener('click', function () {
-
-            guardarDecision('aceptado');
             decision = 'aceptado';
+            guardarDecision(decision);
+
             aviso.remove();
             cargarAnalytics();
         });
@@ -162,567 +226,1051 @@
         document.getElementById(
             'pc8-rechazar-analytics'
         ).addEventListener('click', function () {
-
-            const estabaActivo =
-                document.getElementById('pc8-gtm');
-
-            const guardado =
-                guardarDecision('rechazado');
-
             decision = 'rechazado';
+            guardarDecision(decision);
 
-            window['ga-disable-G-C03YPKG74C'] = true;
-
-            if (typeof window.gtag === 'function') {
-                window.gtag('consent', 'update', {
-                    analytics_storage: 'denied',
-                    ad_storage: 'denied',
-                    ad_user_data: 'denied',
-                    ad_personalization: 'denied'
-                });
-            }
-
-            document.cookie.split(';').forEach(function (c) {
-
-                const nombre = c.split('=')[0].trim();
-
-                if (nombre === '_ga'
-                    || nombre.startsWith('_ga_')) {
-
-                    document.cookie = nombre +
-                        '=; Max-Age=0; path=/; Secure';
-                }
-            });
+            window['ga-disable-' + idMedicion] = true;
+            actualizarConsentimiento('denied');
+            eliminarCookiesAnalytics();
 
             aviso.remove();
-
-            if (estabaActivo && guardado) {
-                window.location.reload();
-            }
         });
     }
 
-    document.addEventListener('DOMContentLoaded',
-        function () {
+    function iniciarPreferencias() {
+        // Botón permanente, disponible también para usuarios autenticados.
+        let boton = document.getElementById(
+            'pc8-boton-preferencias'
+        );
 
-            const boton = document.createElement('button');
-
+        if (!boton) {
+            boton = document.createElement('button');
             boton.type = 'button';
+            boton.id = 'pc8-boton-preferencias';
             boton.textContent = 'Preferencias de cookies';
             boton.className = 'btn btn-sm btn-light border';
 
-            boton.style.cssText =
-                'position:fixed;bottom:16px;left:16px;' +
-                'z-index:1050;';
-
-            boton.addEventListener(
-                'click', mostrarPreferencias
+            boton.setAttribute(
+                'aria-label',
+                'Abrir preferencias de cookies'
             );
 
-            document.body.appendChild(boton);
+            boton.setAttribute('aria-haspopup', 'dialog');
 
-            if (decision === 'aceptado') {
-                cargarAnalytics();
-            } else if (decision !== 'rechazado') {
-                mostrarPreferencias();
-            }
+            boton.style.cssText =
+                'position:fixed;bottom:16px;left:16px;'
+                + 'z-index:19999;';
+
+            boton.addEventListener('click', mostrarPreferencias);
+
+            document.body.appendChild(boton);
         }
-    );
+
+        if (decision === 'aceptado') {
+            cargarAnalytics();
+        } else if (decision === null) {
+            mostrarPreferencias();
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener(
+            'DOMContentLoaded',
+            iniciarPreferencias,
+            { once: true }
+        );
+    } else {
+        iniciarPreferencias();
+    }
 
 })();
 </script>
 <!-- FIN GOOGLE TAG MANAGER -->
 
 
-<!-- ========================================= -->
-<!-- RESTAURAR PREFERENCIAS ANTES DE MOSTRAR -->
+
+
+
 <!-- ========================================= -->
 
+<!-- RESTAURAR PREFERENCIAS ANTES DE MOSTRAR -->
+
+<!-- ========================================= -->
+
+
+
 <script>
+
 	(function() {
+
 		try {
+
 			const contraste = localStorage.getItem('pc8-contraste') === 'si';
+
+
 
 			const movimiento = localStorage.getItem('pc8-reducir-movimiento') === 'si';
 
+
+
 			const escala = Number(localStorage.getItem('pc8-escala') || '100');
 
+
+
 			if (contraste) {
+
 				document.documentElement.classList.add('contraste-alto');
+
 			}
+
+
 
 			if (movimiento) {
+
 				document.documentElement.classList.add('pc8-motion-off');
+
 			}
+
+
 
 			if ([ 100, 125, 150, 175, 200 ].includes(escala)) {
+
 				document.documentElement.style.fontSize = escala + '%';
+
 			}
 
+
+
 		} catch (error) {
+
 			// Continuar con los estilos predeterminados.
+
 		}
+
 	})();
+
 </script>
 
+
+
 <meta charset="UTF-8">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <meta name="theme-color" content="#102b46">
+
+
 
 <title th:text="${titulo} + ' | CiudadConecta'">CiudadConecta</title>
 
+
+
 <!-- BOOTSTRAP -->
+
 <link
+
 	href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+
 	rel="stylesheet">
 
+
+
 <!-- LEAFLET -->
+
 <link rel="stylesheet"
+
 	href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
+
+
 <!-- ESTILOS GENERALES -->
+
 <link rel="stylesheet" th:href="@{/css/estilo.css}">
+
 <link rel="stylesheet" th:href="@{/css/pc8-navegacion.css}">
+
 <link rel="stylesheet" th:href="@{/css/pc8-logo-chorrillos.css}">
+
 <link rel="stylesheet" th:href="@{/css/pc8-portada.css}">
+
 <link rel="stylesheet" th:href="@{/css/pc8-nuevo.css}">
 
+
+
 <!-- ESTILOS DE ACCESIBILIDAD -->
+
 <link rel="stylesheet" th:href="@{/css/pc8-lectura-accesible.css}">
 
+
+
 <!-- LECTOR DESPLEGABLE -->
+
 <link rel="stylesheet" th:href="@{/css/pc8-lector.css}">
 
+
+
 <!-- ALTO CONTRASTE -->
+
 <link rel="stylesheet" th:href="@{/css/pc8-contraste-mejorado.css}">
 
+
+
 <!-- MEJORAS GLOBALES DE ACCESIBILIDAD (PRESERVADO) -->
+
 <link rel="stylesheet" th:href="@{/css/pc8-accesibilidad-global.css}">
 
+
+
 <!-- ESTILO DE CABECERA CHORRILLOS -->
+
 <link rel="stylesheet" th:href="@{/css/pc8-cabecera-chorrillos.css}" href="/css/pc8-cabecera-chorrillos.css">
 
+
+
 <!-- ENLACE PARA SALTAR AL CONTENIDO -->
+
 <style>
+
 a.pc8-skip-link:not(:focus) {
+
 	position: absolute !important;
+
 	width: 1px !important;
+
 	height: 1px !important;
+
 	padding: 0 !important;
+
 	margin: -1px !important;
+
 	overflow: hidden !important;
+
 	clip: rect(0, 0, 0, 0) !important;
+
 	clip-path: inset(50%) !important;
+
 	white-space: nowrap !important;
+
 	border: 0 !important;
+
 }
 
+
+
 a.pc8-skip-link:focus {
+
 	position: fixed !important;
+
 	top: 12px !important;
+
 	left: 12px !important;
+
 	width: auto !important;
+
 	height: auto !important;
+
 	padding: 10px 14px !important;
+
 	margin: 0 !important;
+
 	overflow: visible !important;
+
 	clip: auto !important;
+
 	clip-path: none !important;
+
 	white-space: normal !important;
+
 	background: #ffffff !important;
+
 	color: #102b46 !important;
+
 	border: 2px solid #102b46 !important;
+
 	border-radius: 6px;
+
 	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+
 	text-decoration: underline !important;
+
 	z-index: 9999 !important;
+
 }
+
 </style>
+
+
 
 </head>
 
+
+
 <body>
 
+
+
 	<!-- ============================================ -->
+
 	<!-- NAVEGACIÓN PRINCIPAL -->
+
 	<!-- ============================================ -->
+
+
 
 	<div th:fragment="nav">
 
+
+
 		<!-- ACCESO DIRECTO AL CONTENIDO -->
+
 		<a href="#contenido" class="pc8-skip-link"> Saltar al contenido
+
 			principal </a>
 
+
+
         <nav class="navbar navbar-expand-xxl navbar-dark navbar-pc8 pc8-navbar pc8-header-modern"
+
              aria-label="Navegación principal">
+
             <div class="container-fluid px-3 px-lg-4 pc8-nav-container">
 
+
+
                 <a class="navbar-brand pc8-brand" th:href="@{/}"
+
                    aria-label="CiudadConecta, ir al inicio">
+
                     <span class="pc8-brand-mark">
+
                         <img class="pc8-logo-chorrillos"
+
                              th:src="@{/img/logo-chorrillos.png}"
+
                              src="/img/logo-chorrillos.png"
+
                              alt="Chorrillos, ciudad para todos"
+
                              width="80" height="80" decoding="async">
+
                     </span>
+
                     <span class="pc8-brand-text">
+
                         <span class="pc8-brand-name">Ciudad<span class="pc8-brand-acento">Conecta</span></span>
+
                         <small class="pc8-brand-subtitle">Participación ciudadana</small>
+
                     </span>
+
                 </a>
 
+
+
                 <button class="navbar-toggler pc8-menu-toggle" type="button"
+
                         data-bs-toggle="collapse" data-bs-target="#pc8-menu"
+
                         aria-controls="pc8-menu" aria-expanded="false"
+
                         aria-label="Abrir o cerrar el menú de navegación">
+
                     <span class="navbar-toggler-icon" aria-hidden="true"></span>
+
                     <span class="pc8-menu-word">Menú</span>
+
                 </button>
 
+
+
                 <div class="collapse navbar-collapse pc8-menu-collapse" id="pc8-menu">
+
                     <ul class="navbar-nav ms-auto pc8-menu-items align-items-xxl-center">
+
                         <li class="nav-item">
+
                             <a class="nav-link pc8-nav-link" th:href="@{/}" data-pc8-ruta="inicio">
+
                                 <span aria-hidden="true"></span> Inicio
+
                             </a>
+
                         </li>
+
                         <li class="nav-item">
+
                             <a class="nav-link pc8-nav-link" th:href="@{/transparencia}" data-pc8-ruta="transparencia">
+
                                 <span aria-hidden="true"></span> Transparencia
+
                             </a>
+
                         </li>
 
+
+
                         <li class="nav-item dropdown">
+
                             <button class="nav-link pc8-nav-link dropdown-toggle pc8-nav-dropdown-toggle"
+
                                     type="button" data-bs-toggle="dropdown"
+
                                     aria-expanded="false" id="pc8-servicios-menu">
+
                                 <span aria-hidden="true"></span> Servicios
+
                             </button>
+
                             <ul class="dropdown-menu pc8-nav-dropdown" aria-labelledby="pc8-servicios-menu">
+
                                 <li sec:authorize="isAnonymous()"><a class="dropdown-item" th:href="@{/invitado}">Explorar como invitado</a></li>
+
                                 <li sec:authorize="isAnonymous()"><a class="dropdown-item" th:href="@{/invitado/reportar}">Reportar sin cuenta</a></li>
+
                                 <li sec:authorize="hasRole('CIUDADANO')"><a class="dropdown-item" th:href="@{/mis-reportes}">Mis reportes</a></li>
+
                                 <li sec:authorize="hasRole('CIUDADANO')"><a class="dropdown-item" th:href="@{/reportes/nuevo}">Crear reporte</a></li>
+
                                 <li sec:authorize="hasAnyRole('FUNCIONARIO','MANTENIMIENTO','SUPERVISOR','ADMIN')">
+
                                     <a class="dropdown-item" th:href="@{/gestion}">Panel municipal</a>
+
                                 </li>
+
                                 <li sec:authorize="hasAnyRole('FUNCIONARIO','MANTENIMIENTO','SUPERVISOR','ADMIN')">
+
                                     <a class="dropdown-item" th:href="@{/gestion/estadisticas}">Estadísticas y mapa municipal</a>
+
                                 </li>
+
                                 <li sec:authorize="hasRole('ADMIN')">
+
                                     <a class="dropdown-item" th:href="@{/admin/usuarios}">Administración de usuarios</a>
+
                                 </li>
+
                                 <li><hr class="dropdown-divider"></li>
+
                                 <li><a class="dropdown-item" th:href="@{/transparencia}">Mapa urbano público</a></li>
+
                             </ul>
+
                         </li>
 
+
+
                         <li class="nav-item dropdown">
+
                             <button class="nav-link pc8-nav-link dropdown-toggle pc8-nav-dropdown-toggle"
+
                                     type="button" data-bs-toggle="dropdown"
+
                                     aria-expanded="false" id="pc8-ayuda-menu">
+
                                 <span aria-hidden="true"></span> Ayuda
+
                             </button>
+
                             <ul class="dropdown-menu pc8-nav-dropdown" aria-labelledby="pc8-ayuda-menu">
+
                                 <li><a class="dropdown-item" th:href="@{/que-reportar}">¿Qué puedo reportar?</a></li>
+
                                 <li><a class="dropdown-item" th:href="@{/manual}">Manual de ayuda</a></li>
+
                                 <li><a class="dropdown-item" th:href="@{/soporte}">Centro de soporte</a></li>
+
                             </ul>
+
                         </li>
+
+
 
                         <li class="nav-item" sec:authorize="hasAnyRole('CIUDADANO','MANTENIMIENTO','SUPERVISOR')">
+
                             <a class="nav-link pc8-nav-link" th:href="@{/notificaciones}">
+
                                 <span aria-hidden="true"></span> Avisos
+
                                 <span class="pc8-notification-count" aria-hidden="true"
+
                                       th:if="${avisosPendientes != null and avisosPendientes > 0}"
+
                                       th:text="${avisosPendientes}">0</span>
+
                                 <span class="visually-hidden"
+
                                       th:if="${avisosPendientes != null and avisosPendientes > 0}"
+
                                       th:text="${avisosPendientes} + ' notificaciones sin leer'"></span>
+
                             </a>
+
                         </li>
+
+
 
                         <li class="nav-item pc8-cta-item" sec:authorize="isAnonymous()">
+
                             <a class="btn pc8-nav-cta" th:href="@{/invitado/reportar}">
+
                                 <span aria-hidden="true">＋</span> Reportar problema
+
                             </a>
+
                         </li>
+
                         <li class="nav-item pc8-cta-item" sec:authorize="hasRole('CIUDADANO')">
+
                             <a class="btn pc8-nav-cta" th:href="@{/reportes/nuevo}">
+
                                 <span aria-hidden="true">＋</span> Reportar problema
+
                             </a>
+
                         </li>
+
+
 
                         <li class="nav-item pc8-header-actions" sec:authorize="isAnonymous()">
+
                             <a class="btn pc8-nav-login" th:href="@{/login}">Ingresar</a>
+
                         </li>
+
                         <li class="nav-item pc8-register-item" sec:authorize="isAnonymous()">
+
                             <a class="btn pc8-nav-register" th:href="@{/registro}">Crear cuenta</a>
+
                         </li>
+
+
 
                         <li class="nav-item dropdown pc8-header-actions" sec:authorize="isAuthenticated()">
+
                             <button class="btn pc8-nav-login dropdown-toggle" type="button"
+
                                     data-bs-toggle="dropdown" aria-expanded="false"
+
                                     id="pc8-perfil-menu">Mi cuenta</button>
+
                             <div class="dropdown-menu dropdown-menu-end pc8-nav-dropdown"
+
                                  aria-labelledby="pc8-perfil-menu">
+
                                 <a sec:authorize="hasRole('CIUDADANO')" class="dropdown-item"
+
                                    th:href="@{/preferencias}">Preferencias</a>
+
                                 <a sec:authorize="hasRole('CIUDADANO')" class="dropdown-item"
+
                                    th:href="@{/mis-reportes}">Mis reportes</a>
+
                                 <a sec:authorize="hasAnyRole('FUNCIONARIO','MANTENIMIENTO','SUPERVISOR','ADMIN')"
+
                                    class="dropdown-item" th:href="@{/gestion}">Panel municipal</a>
+
                                 <hr class="dropdown-divider">
+
                                 <form th:action="@{/logout}" method="post" class="px-2 mb-0">
+
                                     <input type="hidden" th:if="${_csrf != null}"
+
                                            th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
                                     <button class="dropdown-item pc8-nav-logout-option" type="submit">Cerrar sesión</button>
+
                                 </form>
+
                             </div>
+
                         </li>
+
                     </ul>
+
                 </div>
+
             </div>
+
         </nav>
+
+
 
         <!-- Accesos rápidos para teléfonos. Solo enlaces compatibles con cada rol. -->
+
         <nav class="pc8-mobile-nav" aria-label="Accesos rápidos para móviles">
+
             <a class="pc8-mobile-link" th:href="@{/}" data-pc8-ruta="inicio">
+
                 <span class="pc8-mobile-icon" aria-hidden="true">⌂</span><span>Inicio</span>
+
             </a>
+
             <a class="pc8-mobile-link" th:href="@{/transparencia}" data-pc8-ruta="transparencia">
+
                 <span class="pc8-mobile-icon" aria-hidden="true">▧</span><span>Mapa</span>
+
             </a>
+
             <a sec:authorize="isAnonymous()" class="pc8-mobile-link pc8-mobile-action"
+
                th:href="@{/invitado/reportar}"><span class="pc8-mobile-icon" aria-hidden="true">＋</span><span>Reportar</span></a>
+
             <a sec:authorize="hasRole('CIUDADANO')" class="pc8-mobile-link pc8-mobile-action"
+
                th:href="@{/reportes/nuevo}"><span class="pc8-mobile-icon" aria-hidden="true">＋</span><span>Reportar</span></a>
+
             <a sec:authorize="hasAnyRole('FUNCIONARIO','MANTENIMIENTO','SUPERVISOR','ADMIN')"
+
                class="pc8-mobile-link pc8-mobile-action" th:href="@{/gestion}">
+
                <span class="pc8-mobile-icon" aria-hidden="true">▦</span><span>Gestión</span></a>
+
             <a sec:authorize="hasAnyRole('CIUDADANO','MANTENIMIENTO','SUPERVISOR')" class="pc8-mobile-link"
+
                th:href="@{/notificaciones}"><span class="pc8-mobile-icon" aria-hidden="true">♧</span><span>Avisos</span></a>
+
             <a sec:authorize="isAnonymous()" class="pc8-mobile-link" th:href="@{/soporte}">
+
                <span class="pc8-mobile-icon" aria-hidden="true">?</span><span>Ayuda</span></a>
+
             <a sec:authorize="isAuthenticated()" class="pc8-mobile-link" th:href="@{/inicio}">
+
                <span class="pc8-mobile-icon" aria-hidden="true">◉</span><span>Portal</span></a>
+
             <a sec:authorize="isAnonymous()" class="pc8-mobile-link" th:href="@{/login}">
+
                <span class="pc8-mobile-icon" aria-hidden="true">◉</span><span>Ingresar</span></a>
+
             <a sec:authorize="hasAnyRole('FUNCIONARIO','SUPERVISOR','ADMIN')" class="pc8-mobile-link"
+
                th:href="@{/gestion/estadisticas}"><span class="pc8-mobile-icon" aria-hidden="true">▥</span><span>Datos</span></a>
+
         </nav>
 
-		<!-- ============================================ -->
-		<!-- BARRA DE ACCESIBILIDAD -->
+
+
 		<!-- ============================================ -->
 
+		<!-- BARRA DE ACCESIBILIDAD -->
+
+		<!-- ============================================ -->
+
+
+
 		<div class="barra-accesibilidad pc8-a11y-toolbar border-bottom"
+
 			role="region" aria-label="Herramientas de accesibilidad">
+
+
 
 			<div class="container-fluid px-3 px-lg-4 pc8-a11y-container">
 
+
+
 				<div class="pc8-a11y-controls">
+
+
 
 					<span class="pc8-a11y-title"> Accesibilidad </span>
 
+
+
 					<div class="pc8-a11y-buttons" role="group"
+
 						aria-label="Personalizar la visualización">
 
+
+
 						<!-- REDUCIR TEXTO -->
+
 						<button type="button" class="btn btn-outline-primary btn-sm"
+
 							id="texto-menos" aria-label="Reducir tamaño del texto">
+
 							A−</button>
 
+
+
 						<!-- AUMENTAR TEXTO -->
+
 						<button type="button" class="btn btn-outline-primary btn-sm"
+
 							id="texto-mas" aria-label="Aumentar tamaño del texto">
+
 							A+</button>
 
+
+
 						<!-- ALTO CONTRASTE -->
+
 						<button type="button" class="btn btn-outline-primary btn-sm"
+
 							id="contraste-btn" aria-pressed="false">Alto contraste</button>
 
+
+
 						<!-- REDUCIR ANIMACIONES -->
+
 						<button type="button" class="btn btn-outline-primary btn-sm"
+
 							id="movimiento-btn" aria-pressed="false">Reducir
+
 							animaciones</button>
 
+
+
 						<!-- RESTABLECER -->
+
 						<button type="button" class="btn btn-outline-secondary btn-sm"
+
 							id="reiniciar-accesibilidad">Restablecer</button>
 
+
+
 					</div>
+
+
 
 				</div>
 
+
+
 				<!-- AYUDA -->
+
 				<a class="pc8-a11y-help" th:href="@{/accesibilidad}"> Ayuda de
+
 					accesibilidad <span aria-hidden="true">↗</span>
+
+
 
 				</a>
 
+
+
 				<!-- MENSAJES ACCESIBLES -->
+
 				<span id="estado-accesibilidad" role="status" aria-live="polite"
+
 					aria-atomic="true" class="visually-hidden"> </span>
+
+
 
 			</div>
 
+
+
 		</div>
 
+
+
 		<!-- ============================================ -->
+
 		<!-- LECTOR DE VOZ DESPLEGABLE -->
+
 		<!-- PC - TABLET - CELULAR -->
+
 		<!-- ============================================ -->
+
+
 
 		<section class="pc8-lector" aria-labelledby="pc8-lector-titulo">
 
+
+
 			<div class="container-fluid px-3 px-lg-4">
 
+
+
 				<!-- BARRA DESPLEGABLE -->
+
 				<details class="pc8-lector-disclosure">
 
+
+
 					<!-- ENCABEZADO CLICABLE -->
+
 					<summary class="pc8-lector-summary">
 
+
+
 						<span class="pc8-lector-icon" aria-hidden="true"> 🔊 </span> <span
+
 							class="pc8-lector-summary-copy"> <span
+
 							id="pc8-lector-titulo" class="pc8-lector-title"> Escuchar
+
 								contenido </span> <span class="pc8-lector-description"> Abrir
+
 								controles de lectura en voz alta </span>
 
+
+
 						</span> <span class="pc8-lector-summary-hint" aria-hidden="true">
+
 							Opciones </span>
+
+
 
 					</summary>
 
+
+
 					<!-- CONTENIDO DESPLEGABLE -->
+
 					<div class="pc8-lector-panel">
 
+
+
 						<!-- CONTROLES DE LECTURA -->
+
 						<div class="pc8-lector-controls" role="group"
+
 							aria-label="Controles de lectura">
 
+
+
 							<button type="button" class="pc8-lector-btn pc8-lector-primary"
+
 								id="pc8-leer-pagina">▶ Leer página</button>
 
+
+
 							<button type="button" class="pc8-lector-btn"
+
 								id="pc8-leer-desde-foco">Leer desde mi posición</button>
 
+
+
 							<button type="button" class="pc8-lector-btn"
+
 								id="pc8-lectura-pausar" disabled>Ⅱ Pausar</button>
 
+
+
 							<button type="button" class="pc8-lector-btn"
+
 								id="pc8-lectura-reanudar" disabled>▶ Reanudar</button>
 
+
+
 							<button type="button" class="pc8-lector-btn pc8-lector-stop"
+
 								id="pc8-lectura-detener" disabled>■ Detener</button>
+
+
 
 						</div>
 
+
+
 						<!-- CONFIGURACIÓN DE VOZ -->
+
 						<div class="pc8-lector-settings">
 
+
+
 							<!-- SELECCIÓN DE VOZ -->
+
 							<div class="pc8-lector-setting">
 
+
+
 								<label for="pc8-lectura-voz"> Seleccionar voz </label> <select
+
 									id="pc8-lectura-voz" class="pc8-lector-select">
+
+
 
 									<option value="">Automática (español)</option>
 
+
+
 								</select>
 
+
+
 							</div>
+
+
 
 							<!-- VELOCIDAD -->
+
 							<div class="pc8-lector-setting">
+
+
 
 								<label for="pc8-lectura-velocidad"> Velocidad: <output
+
 										id="pc8-velocidad-valor"> 1.0× </output>
 
+
+
 								</label> <input type="range" id="pc8-lectura-velocidad"
+
 									class="pc8-lector-range" min="0.6" max="1.5" step="0.1"
+
 									value="1">
 
+
+
 							</div>
+
+
 
 							<!-- TONO -->
+
 							<div class="pc8-lector-setting">
 
+
+
 								<label for="pc8-lectura-tono"> Tono: <output
+
 										id="pc8-tono-valor"> 1.0 </output>
 
+
+
 								</label> <input type="range" id="pc8-lectura-tono"
+
 									class="pc8-lector-range" min="0.5" max="2" step="0.1" value="1">
 
+
+
 							</div>
+
+
 
 						</div>
 
+
+
 						<!-- ESTADO DE LA LECTURA -->
+
 						<p id="pc8-lectura-estado" class="pc8-lector-status" role="status"
+
 							aria-live="polite" aria-atomic="true">Lector de voz
+
 							disponible.</p>
+
+
 
 					</div>
 
+
+
 				</details>
+
+
 
 			</div>
 
+
+
 		</section>
+
+
 
 	</div>
 
+
+
 	<!-- FIN DE NAVEGACIÓN Y ACCESIBILIDAD -->
 
+
+
 	<!-- ============================================ -->
+
 	<!-- PIE DE PÁGINA -->
+
 	<!-- ============================================ -->
+
+
 
 	<footer th:fragment="footer" class="pc8-footer mt-5">
 
+
+
 		<div class="container-fluid px-3 px-lg-4 pc8-footer-inner">
 
+
+
 			<span> <strong> CiudadConecta PC8 </strong> · Proyecto
+
 				universitario de Interacción Humano-Computador
 
+
+
 			</span> <span> Prototipo académico · <a th:href="@{/accesibilidad}">
+
 					Accesibilidad </a> · <a th:href="@{/transparencia}"> Transparencia
+
 			</a>
+
+
 
 			</span>
 
+
+
 		</div>
 
+
+
 		<!-- ================================= -->
+
 		<!-- JAVASCRIPT -->
+
 		<!-- ================================= -->
+
+
 
 		<!-- BOOTSTRAP -->
+
 		<script
+
 			src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
-			
+
+
+
 		</script>
+
+
 
 		<!-- ACCESIBILIDAD GENERAL -->
+
 		<script th:src="@{/js/accesibilidad.js}" defer>
-			
+
+
+
 		</script>
+
+
 
 		<!-- LECTOR DE VOZ -->
+
 		<script th:src="@{/js/lectura-accesible.js}" defer>
-			
+
+
+
 		</script>
 
+
+
 		<!-- NAVEGACIÓN -->
+
 		<script th:src="@{/js/pc8-navegacion.js}" defer>
-			
+
+
+
 		</script>
+
+
 
 	</footer>
 
+
+
 </body>
+
+
 
 </html>
